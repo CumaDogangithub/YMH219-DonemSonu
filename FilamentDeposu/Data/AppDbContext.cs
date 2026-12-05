@@ -10,6 +10,7 @@ namespace FilamentDeposu.Data
         public DbSet<Spool> Spools { get; set; }
         public DbSet<PrintJob> PrintJobs { get; set; }
         public DbSet<PrinterConfig> PrinterConfigs { get; set; }
+        public DbSet<CatalogEntry> CatalogEntries => Set<CatalogEntry>();   // kullanıcının eklediği marka/malzemeler
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {

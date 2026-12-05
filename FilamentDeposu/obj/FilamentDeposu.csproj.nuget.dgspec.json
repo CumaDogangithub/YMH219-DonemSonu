@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Cuma\\Desktop\\PROJELER\\NTP_PROJELER\\YMH219-DonemSonu\\FilamentDeposu\\FilamentDeposu.csproj": {}
+    "C:\\Users\\Cuma\\Desktop\\PROJELER\\NTP_PROJELER\\YHM219-DonemSonu\\FilamentDeposu\\FilamentDeposu.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Cuma\\Desktop\\PROJELER\\NTP_PROJELER\\YMH219-DonemSonu\\FilamentDeposu\\FilamentDeposu.csproj": {
+    "C:\\Users\\Cuma\\Desktop\\PROJELER\\NTP_PROJELER\\YHM219-DonemSonu\\FilamentDeposu\\FilamentDeposu.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Cuma\\Desktop\\PROJELER\\NTP_PROJELER\\YMH219-DonemSonu\\FilamentDeposu\\FilamentDeposu.csproj",
+        "projectUniqueName": "C:\\Users\\Cuma\\Desktop\\PROJELER\\NTP_PROJELER\\YHM219-DonemSonu\\FilamentDeposu\\FilamentDeposu.csproj",
         "projectName": "FilamentDeposu",
-        "projectPath": "C:\\Users\\Cuma\\Desktop\\PROJELER\\NTP_PROJELER\\YMH219-DonemSonu\\FilamentDeposu\\FilamentDeposu.csproj",
+        "projectPath": "C:\\Users\\Cuma\\Desktop\\PROJELER\\NTP_PROJELER\\YHM219-DonemSonu\\FilamentDeposu\\FilamentDeposu.csproj",
         "packagesPath": "C:\\Users\\Cuma\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Cuma\\Desktop\\PROJELER\\NTP_PROJELER\\YMH219-DonemSonu\\FilamentDeposu\\obj\\",
+        "outputPath": "C:\\Users\\Cuma\\Desktop\\PROJELER\\NTP_PROJELER\\YHM219-DonemSonu\\FilamentDeposu\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files\\DevExpress 26.1\\Components\\Offline Packages",
@@ -56,6 +56,10 @@
           "framework": "net10.0-windows7.0",
           "targetAlias": "net10.0-windows",
           "dependencies": {
+            "DevExpress.Win.Design": {
+              "target": "Package",
+              "version": "[26.1.*, )"
+            },
             "Microsoft.EntityFrameworkCore": {
               "target": "Package",
               "version": "[10.0.15, )"
@@ -80,7 +84,7 @@
             "Microsoft.NETCore.App": {
               "privateAssets": "all"
             },
-            "Microsoft.WindowsDesktop.App.WindowsForms": {
+            "Microsoft.WindowsDesktop.App": {
               "privateAssets": "none"
             }
           },

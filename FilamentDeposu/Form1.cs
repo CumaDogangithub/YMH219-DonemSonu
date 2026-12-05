@@ -1,23 +1,587 @@
-using FilamentDeposu.Data;
+﻿using System.Diagnostics;
+using DevExpress.Utils.Drawing;
+using DevExpress.XtraEditors;
+using DevExpress.XtraGrid.Columns;
+using DevExpress.XtraGrid.Views.Base;
+using DevExpress.XtraGrid.Views.Grid;
+using DevExpress.XtraGrid.Views.Grid.ViewInfo;
+using FilamentDeposu.Forms;
+using FilamentDeposu.Models;
+using FilamentDeposu.Services;
 
 namespace FilamentDeposu
 {
-    public partial class Form1 : Form
+    /// <summary>
+    /// Ana ekran: üstte özet kartları, ortada makara listesi, sağda seçili makaranın detayı.
+    /// </summary>
+    public partial class Form1 : XtraForm
     {
+        private enum ListeSuzgeci { Tumu, AzKalan, Yazicida }
+
+        private const string TumMalzemeler = "Tüm malzemeler";
+
+        // Özel çizimli kontroller kodla oluşturulur; Visual Studio tasarımcısı bunları
+        // tanımadığı için Designer dosyasına konursa siliyor.
+        private readonly OzetKarti kartMakaralar = new() { Baslik = "Makaralar", Simge = Tema.SimgeKutuphane };
+        private readonly OzetKarti kartToplam = new() { Baslik = "Toplam filament", Simge = "kg", Secilebilir = false, Cursor = Cursors.Default };
+        private readonly OzetKarti kartAzKalan = new() { Baslik = "Az kalan", Simge = Tema.SimgeUyari };
+        private readonly OzetKarti kartYazicida = new() { Baslik = "Yazıcıda", Simge = Tema.SimgeYazici };
+        private readonly MakaraOnizleme onizleme = new() { Cerceve = false };
+
+        private readonly SpoolService _makaraServisi = new();
+        private readonly BaskiService _baskiServisi = new();
+        private List<Spool> _tumMakaralar = new();
+        private ListeSuzgeci _suzgec = ListeSuzgeci.Tumu;
+        private bool _malzemelerDolduruluyor;
+
         public Form1()
         {
             InitializeComponent();
+            OzelKontrolleriEkle();
+            GorunumuAyarla();
+        }
+
+        private void OzelKontrolleriEkle()
+        {
+            OzetKarti[] kartlar = { kartMakaralar, kartToplam, kartAzKalan, kartYazicida };
+            for (int i = 0; i < kartlar.Length; i++)
+            {
+                kartlar[i].Dock = DockStyle.Fill;
+                kartlar[i].Margin = new Padding(0, 0, i < kartlar.Length - 1 ? S(12) : 0, 0);
+                tlpOzet.Controls.Add(kartlar[i], i, 0);
+            }
+            kartMakaralar.Click += ozetKarti_Click;
+            kartAzKalan.Click += ozetKarti_Click;
+            kartYazicida.Click += ozetKarti_Click;
+
+            onizleme.Dock = DockStyle.Fill;
+            pnlOnizlemeYeri.Controls.Add(onizleme);
+        }
+
+        private void GorunumuAyarla()
+        {
+            // Logo ve pencere simgesi
+            lblUygulama.ImageOptions.Image = Tema.Logo(S(34));
+            IconOptions.Image = Tema.Logo(32);
+
+            // Düğme simgeleri
+            DugmeSimgesi(btnYeniMakara, Tema.SimgeEkle, Color.White);
+            DugmeSimgesi(btnYenile, Tema.SimgeYenile, Tema.GriYazi);
+            DugmeSimgesi(btnDisaAktar, Tema.SimgeIndir, Tema.GriYazi);
+            DugmeSimgesi(btnGecmis, Tema.SimgeGecmis, Tema.GriYazi);
+            DugmeSimgesi(btnDuzenle, Tema.SimgeDuzenle, Tema.KoyuYazi);
+            DugmeSimgesi(btnYaziciDegistir, Tema.SimgeYazici, Tema.KoyuYazi);
+            DugmeSimgesi(btnAyniEkle, Tema.SimgeKopyala, Tema.KoyuYazi);
+            DugmeSimgesi(btnSil, Tema.SimgeSil, Tema.Uyari);
+
+            // Listeler: başlıklar gri, fareyle üstüne gelinen ve seçili satır açık turuncu
+            foreach (GridView liste in new[] { gridViewMakaralar, gridViewSonBaskilar })
+            {
+                liste.Appearance.HeaderPanel.Font = Tema.BolumBasligi;
+                liste.Appearance.HeaderPanel.ForeColor = Tema.GriYazi;
+                liste.Appearance.HeaderPanel.Options.UseFont = true;
+                liste.Appearance.HeaderPanel.Options.UseForeColor = true;
+                liste.Appearance.HorzLine.BackColor = Tema.Kenar;
+                liste.Appearance.HorzLine.Options.UseBackColor = true;
+
+                liste.OptionsSelection.EnableAppearanceHotTrackedRow = DevExpress.Utils.DefaultBoolean.True;
+                liste.Appearance.HotTrackedRow.BackColor = Tema.SatirUstunde;
+                liste.Appearance.HotTrackedRow.Options.UseBackColor = true;
+
+                foreach (var gorunum in new[] { liste.Appearance.FocusedRow, liste.Appearance.SelectedRow, liste.Appearance.HideSelectionRow })
+                {
+                    gorunum.BackColor = Tema.SatirSecili;
+                    gorunum.ForeColor = Tema.KoyuYazi;
+                    gorunum.Options.UseBackColor = true;
+                    gorunum.Options.UseForeColor = true;
+                }
+            }
+        }
+
+        private void DugmeSimgesi(SimpleButton dugme, string simge, Color renk)
+        {
+            dugme.ImageOptions.Image = Tema.Simge(simge, renk, S(16));
         }
 
         private void Form1_Load(object sender, EventArgs e)
         {
-            using (var db = new AppDbContext())
+            try
             {
-                // Veritaban� yoksa olu�turur, varsa dokunmaz
-                db.Database.EnsureCreated();
+                _makaraServisi.VeritabaniniHazirla();
+                MakaralariYukle();
+            }
+            catch (Exception ex)
+            {
+                HataGoster("Veritabanı açılamadı", ex);
+            }
+        }
+
+        // ===============================================================
+        // Yükleme, özet kartları ve süzgeçler
+        // ===============================================================
+
+        private void MakaralariYukle(int? odaklanacakId = null)
+        {
+            _tumMakaralar = _makaraServisi.AktifMakaralariGetir();
+            OzetiGuncelle();
+            MalzemeKutusunuDoldur();
+            ListeyiGuncelle(odaklanacakId);
+        }
+
+        private void OzetiGuncelle()
+        {
+            int azKalan = _tumMakaralar.Count(m => m.AzKaldi);
+            int yazicida = _tumMakaralar.Count(m => m.IsLoaded);
+            double toplamGram = _tumMakaralar.Sum(m => m.RemainingWeight);
+
+            kartMakaralar.Deger = _tumMakaralar.Count.ToString();
+            kartMakaralar.Aciklama = "aktif makara";
+
+            kartToplam.Deger = toplamGram >= 1000 ? $"{toplamGram / 1000:0.0#} kg" : $"{toplamGram:0} g";
+            kartToplam.Aciklama = "kalan net filament";
+
+            kartAzKalan.Deger = azKalan.ToString();
+            kartAzKalan.Aciklama = $"{Spool.AzKalanSiniriGram:0} g altında";
+            kartAzKalan.Uyari = azKalan > 0;
+
+            kartYazicida.Deger = yazicida.ToString();
+            kartYazicida.Aciklama = "takılı makara";
+
+            kartMakaralar.Secili = _suzgec == ListeSuzgeci.Tumu;
+            kartAzKalan.Secili = _suzgec == ListeSuzgeci.AzKalan;
+            kartYazicida.Secili = _suzgec == ListeSuzgeci.Yazicida;
+        }
+
+        private void ozetKarti_Click(object? sender, EventArgs e)
+        {
+            _suzgec = sender == kartAzKalan ? ListeSuzgeci.AzKalan
+                    : sender == kartYazicida ? ListeSuzgeci.Yazicida
+                    : ListeSuzgeci.Tumu;
+            OzetiGuncelle();
+            ListeyiGuncelle();
+        }
+
+        private void MalzemeKutusunuDoldur()
+        {
+            _malzemelerDolduruluyor = true;
+            try
+            {
+                string? oncekiSecim = cmbMalzemeFiltre.SelectedIndex > 0 ? cmbMalzemeFiltre.Text : null;
+
+                cmbMalzemeFiltre.Properties.Items.BeginUpdate();
+                try
+                {
+                    cmbMalzemeFiltre.Properties.Items.Clear();
+                    cmbMalzemeFiltre.Properties.Items.Add(TumMalzemeler);
+                    foreach (string malzeme in _tumMakaralar.Select(m => m.Material).Distinct().OrderBy(m => m, StringComparer.CurrentCulture))
+                        cmbMalzemeFiltre.Properties.Items.Add(malzeme);
+                }
+                finally
+                {
+                    cmbMalzemeFiltre.Properties.Items.EndUpdate();
+                }
+
+                int sira = oncekiSecim == null ? 0 : cmbMalzemeFiltre.Properties.Items.IndexOf(oncekiSecim);
+                cmbMalzemeFiltre.SelectedIndex = sira < 0 ? 0 : sira;
+            }
+            finally
+            {
+                _malzemelerDolduruluyor = false;
+            }
+        }
+
+        private void cmbMalzemeFiltre_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (!_malzemelerDolduruluyor)
+                ListeyiGuncelle();
+        }
+
+        /// <summary>Özet kartı + malzeme süzgecine göre listeyi doldurur.</summary>
+        private void ListeyiGuncelle(int? odaklanacakId = null)
+        {
+            odaklanacakId ??= SeciliMakara()?.Id;
+
+            IEnumerable<Spool> liste = _suzgec switch
+            {
+                ListeSuzgeci.AzKalan => _tumMakaralar.Where(m => m.AzKaldi),
+                ListeSuzgeci.Yazicida => _tumMakaralar.Where(m => m.IsLoaded),
+                _ => _tumMakaralar
+            };
+
+            if (cmbMalzemeFiltre.SelectedIndex > 0)
+            {
+                string malzeme = cmbMalzemeFiltre.Text;
+                liste = liste.Where(m => m.Material == malzeme);
             }
 
-            this.Text = "Bambu Lab Filament Takip - Veritaban� Haz�r";
+            lblListe.Text = _suzgec switch
+            {
+                ListeSuzgeci.AzKalan => "Az kalan makaralar",
+                ListeSuzgeci.Yazicida => "Yazıcıdaki makaralar",
+                _ => "Makaralar"
+            };
+
+            gridMakaralar.DataSource = liste.ToList();
+            if (odaklanacakId.HasValue)
+                SatiraOdaklan(odaklanacakId.Value);
+            DetayiGuncelle();
+        }
+
+        private void SatiraOdaklan(int makaraId)
+        {
+            for (int satir = 0; satir < gridViewMakaralar.DataRowCount; satir++)
+            {
+                if (gridViewMakaralar.GetRow(satir) is Spool makara && makara.Id == makaraId)
+                {
+                    gridViewMakaralar.ClearSelection();
+                    gridViewMakaralar.FocusedRowHandle = satir;
+                    gridViewMakaralar.SelectRow(satir);
+                    gridViewMakaralar.MakeRowVisible(satir);
+                    return;
+                }
+            }
+        }
+
+        private void btnYenile_Click(object sender, EventArgs e) => MakaralariYukle();
+
+        // ===============================================================
+        // Sağdaki detay paneli
+        // ===============================================================
+
+        private Spool? SeciliMakara() => gridViewMakaralar.GetFocusedRow() as Spool;
+
+        private List<Spool> SeciliMakaralar()
+        {
+            var secililer = gridViewMakaralar.GetSelectedRows()
+                .Where(satir => satir >= 0)
+                .Select(satir => gridViewMakaralar.GetRow(satir))
+                .OfType<Spool>()
+                .ToList();
+
+            if (secililer.Count == 0 && SeciliMakara() is Spool odak)
+                secililer.Add(odak);
+            return secililer;
+        }
+
+        private void gridViewMakaralar_FocusedRowChanged(object sender, FocusedRowChangedEventArgs e) => DetayiGuncelle();
+
+        private void DetayiGuncelle()
+        {
+            Spool? makara = SeciliMakara();
+            onizleme.Makara = makara;
+
+            bool secimVar = makara != null;
+            btnDuzenle.Enabled = secimVar;
+            btnYaziciDegistir.Enabled = secimVar;
+            btnAyniEkle.Enabled = secimVar;
+            btnSil.Enabled = secimVar;
+            btnYaziciDegistir.Text = makara?.IsLoaded == true ? "Yazıcıdan Çıkar" : "Yazıcıya Tak";
+
+            try
+            {
+                gridSonBaskilar.DataSource = makara == null
+                    ? new List<BaskiSatiri>()
+                    : _baskiServisi.MakaraninSonBaskilari(makara.Id);
+            }
+            catch
+            {
+                gridSonBaskilar.DataSource = new List<BaskiSatiri>();
+            }
+        }
+
+        private void btnDuzenle_Click(object sender, EventArgs e)
+        {
+            if (SeciliMakara() is Spool makara)
+                FilamentDuzenle(makara);
+        }
+
+        private void btnAyniEkle_Click(object sender, EventArgs e)
+        {
+            if (SeciliMakara() is Spool makara)
+                YeniMakaraEkle(makara);
+        }
+
+        private void btnYaziciDegistir_Click(object sender, EventArgs e)
+        {
+            if (SeciliMakara() is not Spool makara)
+                return;
+
+            try
+            {
+                _makaraServisi.YaziciDurumunuDegistir(makara.Id, !makara.IsLoaded);
+                MakaralariYukle(makara.Id);
+            }
+            catch (Exception ex)
+            {
+                HataGoster("Makaranın durumu değiştirilemedi", ex);
+            }
+        }
+
+        private void btnSil_Click(object sender, EventArgs e) => MakaralariSil(SeciliMakaralar());
+
+        // ===============================================================
+        // Ekle / düzenle / sil
+        // ===============================================================
+
+        private void btnYeniMakara_Click(object sender, EventArgs e) => YeniMakaraEkle(null);
+
+        /// <param name="sablon">Doluysa pencere bu makaranın bilgileriyle açılır ("aynısından ekle").</param>
+        private void YeniMakaraEkle(Spool? sablon)
+        {
+            using var pencere = new FilamentEkleForm(_makaraServisi, sablon, duzenleme: false);
+            if (pencere.ShowDialog(this) != DialogResult.OK)
+                return;
+
+            try
+            {
+                List<Spool> eklenenler = _makaraServisi.Ekle(pencere.Sonuc, pencere.RuloSayisi);
+                MakaralariYukle(eklenenler[0].Id);
+            }
+            catch (Exception ex)
+            {
+                HataGoster("Makara eklenemedi", ex);
+            }
+        }
+
+        private void FilamentDuzenle(Spool makara)
+        {
+            using var pencere = new FilamentEkleForm(_makaraServisi, makara, duzenleme: true);
+            if (pencere.ShowDialog(this) != DialogResult.OK)
+                return;
+
+            try
+            {
+                _makaraServisi.Guncelle(pencere.Sonuc);
+                MakaralariYukle(makara.Id);
+            }
+            catch (Exception ex)
+            {
+                HataGoster("Değişiklik kaydedilemedi", ex);
+            }
+        }
+
+        private void MakaralariSil(IReadOnlyList<Spool> makaralar)
+        {
+            if (makaralar.Count == 0)
+                return;
+
+            string soru = makaralar.Count == 1
+                ? $"#{makaralar[0].Id}  {makaralar[0].DisplayName} ({makaralar[0].ColorLabel}) silinsin mi?"
+                : $"Seçili {makaralar.Count} makara silinsin mi?";
+            soru += "\n\nKayıtlar veritabanından silinmez, pasife alınır; bu makaralarla yapılan baskıların geçmişi korunur.";
+
+            if (XtraMessageBox.Show(this, soru, "Makarayı sil", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+
+            try
+            {
+                _makaraServisi.PasifeAl(makaralar.Select(m => m.Id));
+                MakaralariYukle();
+            }
+            catch (Exception ex)
+            {
+                HataGoster("Makara silinemedi", ex);
+            }
+        }
+
+        private void gridViewMakaralar_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Delete)
+            {
+                MakaralariSil(SeciliMakaralar());
+                e.Handled = true;
+            }
+            else if (e.KeyCode == Keys.Enter && SeciliMakara() is Spool makara)
+            {
+                FilamentDuzenle(makara);
+                e.Handled = true;
+            }
+        }
+
+        private void gridViewMakaralar_DoubleClick(object sender, EventArgs e)
+        {
+            GridHitInfo hit = gridViewMakaralar.CalcHitInfo(gridMakaralar.PointToClient(MousePosition));
+            if (hit.InRowCell && gridViewMakaralar.GetRow(hit.RowHandle) is Spool makara)
+                FilamentDuzenle(makara);
+        }
+
+        // ===============================================================
+        // Liste çizimi
+        // ===============================================================
+
+        /// <summary>96 DPI'ye göre verilen pikseli ekranın ölçeğine çevirir (%125, %150 ekranlar için).</summary>
+        private int S(int piksel) => (int)Math.Round(piksel * DeviceDpi / 96f);
+
+        private void gridViewMakaralar_CalcRowHeight(object sender, RowHeightEventArgs e) => e.RowHeight = S(42);
+
+        private void gridViewMakaralar_CustomDrawCell(object sender, RowCellCustomDrawEventArgs e)
+        {
+            if (e.Column != colRenk && e.Column != colKalan && e.Column != colDoluluk && e.Column != colDurum)
+                return;
+            if (gridViewMakaralar.GetRow(e.RowHandle) is not Spool m)
+                return;
+
+            e.Appearance.FillRectangle(e.Cache, e.Bounds); // seçili satırın arka planı dahil
+            Rectangle b = e.Bounds;
+
+            if (e.Column == colRenk)
+            {
+                Color renk = Tema.RenkCevir(m.ColorHex);
+                int cap = S(20);
+                var daire = new Rectangle(b.X + (b.Width - cap) / 2, b.Y + (b.Height - cap) / 2, cap, cap);
+                e.Cache.FillEllipse(renk, daire);
+                if (Tema.AcikRenkMi(renk))
+                    e.Cache.DrawEllipse(e.Cache.GetPen(Tema.Kenar), daire);
+            }
+            else if (e.Column == colKalan)
+            {
+                string kalan = $"{m.RemainingWeight:0.#}";
+                int x = b.X + S(4);
+                e.Cache.DrawString(kalan, Tema.KalinNormal, m.AzKaldi ? Tema.Uyari : Tema.KoyuYazi,
+                    new Rectangle(x, b.Y, Math.Max(0, b.Width - S(8)), b.Height), Tema.SolOrta);
+                int w = (int)Math.Ceiling(e.Cache.CalcTextSize(kalan, Tema.KalinNormal).Width);
+                e.Cache.DrawString($" / {m.InitialWeight:0.#} g", Tema.Kucuk, Tema.GriYazi,
+                    new Rectangle(x + w, b.Y + S(1), Math.Max(0, b.Width - w - S(8)), b.Height), Tema.SolOrta);
+            }
+            else if (e.Column == colDoluluk)
+            {
+                int yaziGenisligi = S(44);
+                var cubuk = new Rectangle(b.X + S(4), b.Y + (b.Height - S(8)) / 2, Math.Max(0, b.Width - yaziGenisligi - S(12)), S(8));
+                e.Cache.FillRoundedRectangle(Tema.CubukZemini, cubuk, new CornerRadius(S(4)));
+                double oran = Math.Clamp(m.RemainingPercent / 100.0, 0, 1);
+                int dolu = (int)Math.Round(cubuk.Width * oran);
+                if (dolu > 0)
+                    e.Cache.FillRoundedRectangle(Tema.DolulukRengi(m.AzKaldi), new Rectangle(cubuk.X, cubuk.Y, dolu, cubuk.Height), new CornerRadius(S(4)));
+                e.Cache.DrawString($"%{m.RemainingPercent:0}", Tema.Kucuk, Tema.GriYazi,
+                    new Rectangle(cubuk.Right + S(6), b.Y, yaziGenisligi, b.Height), Tema.SolOrta);
+            }
+            else // colDurum
+            {
+                int x = b.X + S(4);
+                if (m.IsLoaded)
+                    x = EtiketCiz(e.Cache, "Yazıcıda", Tema.VurguKoyu, Tema.VurguAcik, x, b) + S(6);
+                if (m.AzKaldi)
+                    x = EtiketCiz(e.Cache, "Az kaldı", Tema.Uyari, Tema.UyariAcik, x, b) + S(6);
+                if (!m.IsLoaded && !m.AzKaldi)
+                    e.Cache.DrawString("Rafta", Tema.Kucuk, Tema.GriYazi, new Rectangle(x, b.Y, Math.Max(0, b.Right - x), b.Height), Tema.SolOrta);
+            }
+
+            e.Handled = true;
+        }
+
+        /// <summary>Yuvarlak köşeli küçük etiket çizer, sağ kenarını döndürür.</summary>
+        private int EtiketCiz(GraphicsCache cache, string metin, Color yazi, Color zemin, int x, Rectangle hucre)
+        {
+            int w = (int)Math.Ceiling(cache.CalcTextSize(metin, Tema.Kucuk).Width) + S(16);
+            int h = S(22);
+            var r = new Rectangle(x, hucre.Y + (hucre.Height - h) / 2, w, h);
+            if (r.Right > hucre.Right)
+                return x;
+            cache.FillRoundedRectangle(zemin, r, new CornerRadius(h / 2));
+            cache.DrawString(metin, Tema.Kucuk, yazi, r, Tema.Ortali);
+            return r.Right;
+        }
+
+        private void gridViewMakaralar_CustomDrawEmptyForeground(object sender, CustomDrawEventArgs e)
+        {
+            if (gridViewMakaralar.RowCount > 0)
+                return;
+
+            string mesaj = _tumMakaralar.Count == 0
+                ? "Henüz makara yok. Sağ üstteki \"+ Yeni Makara\" ile ilk makaranı ekle."
+                : _suzgec switch
+                {
+                    ListeSuzgeci.AzKalan => "Az kalan makara yok.",
+                    ListeSuzgeci.Yazicida => "Yazıcıda takılı makara yok. Bir makarayı seçip \"Yazıcıya Tak\"a bas.",
+                    _ => "Bu süzgece uyan makara yok."
+                };
+            e.Cache.DrawString(mesaj, Tema.Normal, Tema.GriYazi, e.Bounds, Tema.Ortali);
+        }
+
+        private void gridViewSonBaskilar_CustomDrawEmptyForeground(object sender, CustomDrawEventArgs e)
+        {
+            if (gridViewSonBaskilar.RowCount > 0)
+                return;
+
+            string mesaj = SeciliMakara() == null ? string.Empty : "Bu makarayla henüz baskı yok.";
+            e.Cache.DrawString(mesaj, Tema.Kucuk, Tema.GriYazi, e.Bounds, Tema.Ortali);
+        }
+
+        // ===============================================================
+        // Excel'e aktar, baskı geçmişi
+        // ===============================================================
+
+        private void btnDisaAktar_Click(object sender, EventArgs e)
+        {
+            using var kaydet = new SaveFileDialog
+            {
+                Filter = "Excel dosyası (*.xlsx)|*.xlsx",
+                FileName = $"filamentler_{DateTime.Now:yyyy-MM-dd}.xlsx"
+            };
+            if (kaydet.ShowDialog(this) != DialogResult.OK)
+                return;
+
+            // Excel'de düz sütunlar olsun: ekrandaki düzeni sakla, aktarım düzenini kur, sonra geri yükle.
+            var ekranDuzeni = gridViewMakaralar.Columns.Cast<GridColumn>()
+                .Select(s => (Sutun: s, Baslik: s.Caption, Sira: s.VisibleIndex))
+                .ToList();
+            (GridColumn Sutun, string Baslik)[] aktarim =
+            {
+                (colXMarka, "Marka"), (colXMalzeme, "Malzeme"), (colRenkAdi, "Renk"), (colRenk, "Renk Kodu"),
+                (colXCap, "Çap (mm)"), (colXToplam, "Toplam Net (g)"), (colKalan, "Mevcut Net (g)"),
+                (colDoluluk, "Kalan %"), (colDurum, "Yazıcıda"), (colXNot, "Not"), (colXEklenme, "Eklenme")
+            };
+
+            try
+            {
+                foreach (var d in ekranDuzeni)
+                    d.Sutun.Visible = false;
+                for (int i = 0; i < aktarim.Length; i++)
+                {
+                    aktarim[i].Sutun.Caption = aktarim[i].Baslik;
+                    aktarim[i].Sutun.VisibleIndex = i;
+                }
+
+                gridMakaralar.ExportToXlsx(kaydet.FileName);
+            }
+            catch (Exception ex)
+            {
+                HataGoster("Excel dosyası oluşturulamadı", ex);
+                return;
+            }
+            finally
+            {
+                foreach (var d in ekranDuzeni)
+                {
+                    d.Sutun.Caption = d.Baslik;
+                    d.Sutun.Visible = false;
+                }
+                foreach (var d in ekranDuzeni.Where(d => d.Sira >= 0).OrderBy(d => d.Sira))
+                    d.Sutun.VisibleIndex = d.Sira;
+            }
+
+            if (XtraMessageBox.Show(this, $"Liste kaydedildi:\n{kaydet.FileName}\n\nDosya açılsın mı?", "Excel'e aktarıldı",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+            {
+                Process.Start(new ProcessStartInfo(kaydet.FileName) { UseShellExecute = true });
+            }
+        }
+
+        private void btnGecmis_Click(object sender, EventArgs e)
+        {
+            using var pencere = new BaskiGecmisiForm();
+            pencere.ShowDialog(this);
+        }
+
+        // ===============================================================
+        // Yardımcı
+        // ===============================================================
+
+        private void HataGoster(string baslik, Exception ex)
+        {
+            // EF Core asıl sebebi genelde InnerException içinde verir.
+            string ayrinti = ex.InnerException?.Message ?? ex.Message;
+            XtraMessageBox.Show(this, $"{baslik}.\n\n{ayrinti}", "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }

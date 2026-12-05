@@ -1,3 +1,6 @@
+﻿using DevExpress.LookAndFeel;
+using DevExpress.XtraEditors;
+
 namespace FilamentDeposu
 {
     internal static class Program
@@ -11,6 +14,12 @@ namespace FilamentDeposu
             // To customize application configuration such as set high DPI settings or default font,
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
+
+            // Açık tema + turuncu vurgu rengi (renkler Tema.cs içinde)
+            WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9F);
+            UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
+            WindowsFormsSettings.SetAccentColor(Tema.Vurgu);
+
             Application.Run(new Form1());
         }
     }
