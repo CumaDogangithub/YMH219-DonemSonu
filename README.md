@@ -29,7 +29,10 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 - **Marka ve malzeme seçimi:** hazır liste (Generic, Bambu Lab, eSUN, Polymaker, Sunlu, Elegoo, Porima, Microzey). Listede yoksa `+` düğmesiyle yeni marka/malzeme eklenir ve bir sonraki seferde listede çıkar.
 - **Hex renk seçici:** renk kutusuna tıklayınca açılan modern seçici — doygunluk/parlaklık alanı, ton çubuğu, `#RRGGBB` kutusu, daha önce kullandığın renkler ve hazır renkler. Renk adı otomatik önerilir.
 - **AMS / konum alanı:** her makara için konum: **Rafta**, **Harici** (harici makara tutucu) ya da **AMS yuvası** (A1–D4, 4 ünite × 4 yuva). Bir AMS yuvasında aynı anda tek makara olur; doluysa eski makara otomatik rafa alınır ve kullanıcıya söylenir.
-- **Baskı geçmişi:** tüm baskılar tablo halinde (durum Türkçe: Basılıyor / Tamamlandı / Başarısız).
+- **"Yetecek mi?" penceresi:** Bambu Studio'da dilimlenmiş `.gcode.3mf` dosyasını seç; plakadaki her filamentin gramı okunur ve renk/türe göre uygun makara önerilir (yazıcıdaki makara öne çıkar). Her makara için sonuç: **Yeter**, **Sınırda** (gereken var ama güvenlik payı yok) ya da **Yetmez** (kaç gram eksik). Filamentler elle de eklenebilir.
+- **Güvenlik payı:** varsayılan %10; ana penceredeki ayarlar düğmesinden ya da "Yetecek mi?" penceresinden değiştirilir.
+- **Baskı kaydı:** "Yetecek mi?" penceresinde baskının sonucunu (Tamamlandı / Başarısız / İptal edildi ve harcanan %) seçip kaydedince gramlar makaralardan düşülür. Çok renkli (AMS) baskıda her makara için ayrı filament satırı tutulur.
+- **Baskı geçmişi:** tüm baskılar tablo halinde (durum Türkçe; çok renkli baskıda her makaranın rengi görünür). Seçili baskı silinebilir; silinince düşülen gramlar makaralara geri eklenir.
 - **Excel'e aktarma:** makara listesi `.xlsx` olarak dışa aktarılır (marka, malzeme, renk, konum, gramlar, not…).
 
 ## Kullanılan teknolojiler
@@ -60,11 +63,14 @@ FilamentDeposu/
 ├─ Form1.cs / .Designer.cs     Ana pencere: özet kartları, makara listesi, detay paneli
 ├─ Tema.cs                     Renkler, yazı tipleri, simgeler, çizim yardımcıları
 ├─ RenkDonusumu.cs             RGB ⇄ HSV dönüşümü (renk seçici için)
+├─ TurkceYerellestirme.cs      DevExpress yazılarını Türkçeye çevirir (Evet/Hayır, Bul, sağ tık menüsü)
 ├─ Data/
 │  └─ AppDbContext.cs          EF Core bağlamı (SQLite)
 ├─ Models/
 │  ├─ Spool.cs                 Makara (marka, malzeme, renk, gramlar, konum…)
-│  ├─ PrintJob.cs              Baskı kaydı
+│  ├─ PrintJob.cs              Baskı kaydı (model, dosya, plaka, süre, durum, toplam gram)
+│  ├─ PrintJobFilament.cs      Baskıda bir makaradan harcanan filament (baskı + filament satırı)
+│  ├─ AppSetting.cs            Uygulama ayarı (anahtar → değer)
 │  ├─ PrinterConfig.cs         Yazıcı bağlantı ayarları (ileride MQTT için)
 │  ├─ CatalogEntry.cs          Kullanıcının eklediği marka/malzeme
 │  ├─ FilamentKatalogu.cs      Hazır marka → malzeme listesi ve renk paleti
@@ -72,10 +78,14 @@ FilamentDeposu/
 ├─ Services/
 │  ├─ SpoolService.cs          Makara işlemleri, doğrulama, AMS yuva kuralları, veritabanı yükseltme
 │  ├─ KatalogService.cs        Marka/malzeme listesi ve özel kayıt ekleme
-│  └─ BaskiService.cs          Baskı geçmişi sorguları
+│  ├─ BaskiService.cs          Baskı geçmişi, kaydet (gram düş) / sil (geri ekle), "Yetecek mi?" hesabı, makara eşleştirme
+│  ├─ BaskiDosyasiOkuyucu.cs   .gcode.3mf okuyucu (Metadata/slice_info.config)
+│  └─ AyarService.cs           Ayarlar (güvenlik payı)
 └─ Forms/
    ├─ FilamentEkleForm.cs      Makara ekle / düzenle penceresi
-   ├─ BaskiGecmisiForm.cs      Baskı geçmişi penceresi
+   ├─ BaskiForm.cs             "Yetecek mi?" ve baskı kaydı penceresi
+   ├─ BaskiGecmisiForm.cs      Baskı geçmişi penceresi (baskı silme)
+   ├─ AyarlarForm.cs           Ayarlar penceresi
    ├─ HexRenkSecici.cs         Açılır hex renk seçici (özel çizim)
    ├─ MakaraOnizleme.cs        Makara kartı (özel çizim)
    ├─ OzetKarti.cs             Özet kartı (özel çizim)
@@ -89,7 +99,9 @@ Dosya: `filament_takip.db` (programın çalıştığı klasörde). Tablolar:
 | Tablo | İçerik |
 |---|---|
 | `Spools` | Makaralar. Silinen makara gerçekten silinmez, `IsActive = 0` yapılır (baskı geçmişi bozulmasın diye). |
-| `PrintJobs` | Baskılar: model adı, makara, tahmini ve gerçek gram, durum, tarih. |
+| `PrintJobs` | Baskılar: model adı, dosya adı, plaka no, tahmini süre, toplam tahmini ve harcanan gram, durum (`Running`, `Completed`, `Failed`, `Cancelled`), başlangıç/bitiş. `SpoolId` ilk filament satırının makarasıdır. |
+| `PrintJobFilaments` | Baskı + filament satırları: hangi baskıda hangi makaradan kaç gram (tahmini ve düşülen), dosyadaki filament no, tür ve renk. |
+| `AppSettings` | Ayarlar (`GuvenlikPayiYuzde` → `10`). |
 | `PrinterConfigs` | Yazıcı bağlantı bilgileri (henüz kullanılmıyor). |
 | `CatalogEntries` | Kullanıcının eklediği marka/malzemeler (`Material` boşsa yalnız marka). |
 
@@ -103,9 +115,15 @@ Dosya: `filament_takip.db` (programın çalıştığı klasörde). Tablolar:
 
 `IsLoaded` alanı konumdan türetilir: konum boş değilse `1`.
 
-**Eski veritabanı yükseltme:** Uygulama açılırken eksik sütunlar (`ColorHex`, `Diameter`, `Note`, `IsLoaded`, `Slot`) ve
-`CatalogEntries` tablosu eklenir; içerideki makaralar silinmez. Konum sütunu yeni eklendiğinde, önceden "yazıcıda" işaretli
-makaralar **Harici** konumuna alınır.
+**Eski veritabanı yükseltme:** Uygulama açılırken eksik sütunlar (`Spools`: `ColorHex`, `Diameter`, `Note`, `IsLoaded`, `Slot`;
+`PrintJobs`: `FinishedAt`, `FileName`, `PlateIndex`, `EstimatedSeconds`, `Note`) ve eksik tablolar (`CatalogEntries`,
+`PrintJobFilaments`, `AppSettings`) eklenir; içerideki kayıtlar silinmez. Konum sütunu yeni eklendiğinde, önceden "yazıcıda"
+işaretli makaralar **Harici** konumuna alınır. Filament satırları tablosu yeni oluşturulduğunda eski her baskı, kendi makarasıyla
+tek satırlık kayda çevrilir.
+
+**Gram hesabı:** Baskı kaydedilince her makaradan o makaraya giden satırların toplamı düşülür (makara 0 g'ın altına inmez).
+Başarısız / iptal edilen baskıda düşülen gram = tahmini gram × harcanan %. Baskı silinince düşülen gram geri eklenir
+(makaranın toplam ağırlığını aşmaz).
 
 ---
 
@@ -144,16 +162,26 @@ makaralar **Harici** konumuna alınır.
 - [ ] 3.7 `.vs`, `obj` ve `FilamentDeposu.csproj.user` dosyalarını git takibinden çıkar (`.gitignore` zaten var, ama bu dosyalar daha önce eklenmiş)
 - [ ] 3.8 Ekran görüntülerini `docs/` klasörüne koy ve bu README'ye ekle
 
-### Aşama 4 — Baskı kaydı ve "Yetecek mi?" raporu
+### Aşama 4 — Baskı kaydı ve "Yetecek mi?" raporu ✅ (deneme adımı kaldı)
 
-- [ ] 4.1 `PrintJob` modelini genişlet: dosya adı, plaka no, başlangıç/bitiş zamanı, tahmini süre, not
-- [ ] 4.2 Veritabanı yükseltmesine yeni sütunları ekle (eski kayıtlar korunacak)
-- [ ] 4.3 `.3mf` okuyucu: Bambu Studio'dan dışa aktarılan `.gcode.3mf` dosyasını ZIP olarak aç, `Metadata/slice_info.config` içinden her filament için `used_g` (gram), tür ve renk bilgisini oku
-- [ ] 4.4 **"Yetecek mi?" penceresi:** dosyayı seç → her filament için gereken gram ile eşleşen makaranın kalan gramını yan yana göster; yetmiyorsa kırmızı uyarı
-- [ ] 4.5 Eşleştirme: dosyadaki renk/tür ↔ AMS yuvasındaki makara; eşleşmezse kullanıcı makarayı elle seçsin
-- [ ] 4.6 Elle baskı kaydı: model adı, makara, gram, durum (Tamamlandı / Başarısız / İptal)
-- [ ] 4.7 Baskı kaydedilince kullanılan gramı makaradan düş; kayıt silinince geri ekle
-- [ ] 4.8 Servis testleri (gram düşme, geri alma, yetersiz filament durumu)
+- [x] 4.1 `PrintJob` modelini genişlet: dosya adı, plaka no, bitiş zamanı, tahmini süre, not; çok renkli baskı için `PrintJobFilament` (baskı + filament satırları)
+- [x] 4.2 Veritabanı yükseltmesi: yeni sütunlar ve tablolar; eski baskılar tek satırlık kayda çevrilir
+- [x] 4.3 `.3mf` okuyucu: `.gcode.3mf` dosyasını ZIP olarak aç, `Metadata/slice_info.config` içinden plaka başına süre ve her filament için `used_g`, tür, renk
+- [x] 4.4 **"Yetecek mi?" penceresi:** dosya → plaka → filament satırları; makarada kalan gram ve Yeter / Sınırda / Yetmez sonucu; altta renkli sonuç bandı
+- [x] 4.5 Eşleştirme: dosyadaki tür + renk ↔ makara (yazıcıdaki makara öne çıkar); bulunamazsa elle seçilir
+- [x] 4.6 Baskı kaydı: dosyadan ya da elle eklenen satırlarla; durum Tamamlandı / Başarısız / İptal edildi ve harcanan %
+- [x] 4.7 Kaydedilince gramlar makaralardan düşer; baskı geçmişinden silinince geri eklenir
+- [x] 4.8 Güvenlik payı ayarı (%10 varsayılan) ve Ayarlar penceresi
+- [ ] 4.9 Visual Studio'da derle ve elle dene:
+  - [x] Ana pencerede "Yetecek mi?" → Bambu Studio'dan dışa aktarılan `.gcode.3mf` (FlexiHeartV2 EC, X2D, 2 filament) seçildi; süre ve gramlar Bambu Studio ile aynı (4 sa 14 dk, 2,17 g + 46,01 g)
+  - [x] Dilimlenmemiş proje `.3mf` dosyası seçilince açıklayıcı uyarı çıkıyor
+  - [x] Makara seçimi (tek tıkla açılan liste) ve sonuç bandı: Yeter / Sınırda / Yetmez
+  - [ ] Çok plakalı bir dosyada plaka değiştir
+  - [x] "Filament ekle" ile elle satır ekle, gram yaz (virgüllü gram da çalışıyor)
+  - [x] Güvenlik payını değiştir (%20) ve geri al (%10)
+  - [x] Baskıyı kaydet (Başarısız, %50) → gramlar makaralardan düştü, detaydaki "Son baskılar"da görünüyor
+  - [x] Baskı geçmişinden sil → gramlar tam olarak geri geldi
+- [ ] 4.10 Servis testlerini depoya ekle (ayrı test projesi: okuyucu, eşleştirme, yeterlilik, kaydet/sil)
 
 ### Aşama 5 — Yazıcıyla canlı bağlantı (MQTT)
 
@@ -163,7 +191,7 @@ makaralar **Harici** konumuna alınır.
 - [ ] 5.4 MQTTnet ile yazıcıya TLS (port 8883) üzerinden bağlan, `device/<seri>/report` konusunu dinle, açılışta tam durum iste
 - [ ] 5.5 Canlı durum kartı: baskı adı, yüzde, kalan süre, katman, nozul/tabla sıcaklığı
 - [ ] 5.6 **"AMS'den oku":** yazıcının bildirdiği AMS yuvalarındaki tür/renk bilgisini uygulamadaki makaralarla eşleştir, farkları göster
-- [ ] 5.7 Baskı başlayınca otomatik `PrintJob` kaydı aç; baskı dosyasını yazıcıdan FTPS ile indirip gramları oku (4.3'teki okuyucu)
+- [ ] 5.7 Baskı başlayınca otomatik `PrintJob` kaydı aç (durum `Running`); baskı dosyasını yazıcıdan FTPS ile indirip gramları oku (4.3'teki okuyucu)
 - [ ] 5.8 Baskı bitince gramı otomatik düş; iptal/başarısız baskıda ilerleme yüzdesine göre düş
 - [ ] 5.9 Baskı başında filament yetmeyecekse uyarı ver (Windows bildirimi)
 - [ ] 5.10 Sistem tepsisinde arka planda çalışma (pencere kapanınca tepsiye küçülsün)
@@ -183,15 +211,20 @@ makaralar **Harici** konumuna alınır.
 Bu konular netleşmeden ilgili adımlara geçilmeyecek:
 
 - **Geliştirici Modu / LAN modu:** Yazıcıya doğrudan bağlanmak için gerekiyor; açıldığında yazıcının bulut özellikleri (Bambu Handy ile uzaktan izleme gibi) etkilenebilir. (5.3)
-- **Çok renkli (AMS) baskılar:** Bir baskı birden fazla makara kullanıyorsa kayıt nasıl tutulacak — her makara için ayrı satır mı? (4.1, 4.5)
 - **Harici makara sayısı:** X2D için aynı anda kaç harici makara olabilir; şu an "Harici" konumuna sınırsız makara konabiliyor.
-- **Güvenlik payı:** "Yetecek mi?" hesabına %10 gibi bir pay eklensin mi? (4.4)
 - **Windows ile başlama:** Uygulama bilgisayar açılınca kendiliğinden başlasın mı? (5.10)
+
+Verilen kararlar:
+
+- **Çok renkli (AMS) baskılar:** bir baskı kaydı + her makara için ayrı filament satırı (`PrintJobFilaments`).
+- **Güvenlik payı:** varsayılan %10, Ayarlar'dan değiştirilebilir (%0–%50).
 
 ## Geliştirme notları
 
 - **Visual Studio tasarımcısı:** Özel çizimli kontroller (`OzetKarti`, `MakaraOnizleme`, `HexRenkSecici`, `RenkKutusu`) kodda oluşturulup tasarımcıdaki boş `Panel`'lere eklenir. Tasarımcı bu kontrolleri `.Designer.cs` içinde tutunca silebiliyor; bu yüzden `.Designer.cs` dosyalarına özel kontrol ya da metot çağrısı eklenmemeli.
 - **Özel kontrol özellikleri:** Özel kontrollerde dışarıdan atanabilen her özelliğe `[Browsable(false)]` + `[DesignerSerializationVisibility(Hidden)]` ya da `[DefaultValue(...)]` eklenmeli; yoksa derleme WFO1000 hatası verir.
 - **Renk seçici açılır penceresi:** `popRenkPaneli` tasarımcıda formun sağında görünür; çalışırken yalnızca renk kutusuna tıklayınca açılır.
+- **`System.IO` otomatik gelmez:** Windows Forms projelerinde `System.IO` ve `System.Net.Http` örtük `using` listesinde yoktur. `Path`, `File`, `Stream`, `IOException` kullanan dosyanın başına `using System.IO;` yazılmalı.
+- **Formun ilk sınıf olması:** Visual Studio tasarımcısı bir `.cs` dosyasındaki ilk sınıfı açar. Bu yüzden `BaskiForm.cs` içindeki satır sınıfı (`BaskiFormSatiri`) dosyanın sonundadır; forma yeni sınıf eklerken de formdan sonra yaz.
 - **Veritabanı değişiklikleri:** Modele yeni sütun eklendiğinde `SpoolService.VeritabaniniHazirla()` içine `SutunEkle(...)` satırı eklenmeli; `EnsureCreated` var olan veritabanını güncellemez.
 - **DevExpress lisansı:** DevExpress ticari bir kütüphanedir. Depoda DevExpress dosyası bulunmaz; projeyi derlemek için geçerli bir lisans ya da deneme sürümü gerekir.

@@ -37,8 +37,13 @@
             colTahmini = new DevExpress.XtraGrid.Columns.GridColumn();
             colKullanilan = new DevExpress.XtraGrid.Columns.GridColumn();
             colDurum = new DevExpress.XtraGrid.Columns.GridColumn();
+            pnlAlt = new DevExpress.XtraEditors.PanelControl();
+            btnSil = new DevExpress.XtraEditors.SimpleButton();
+            lblSilAciklama = new DevExpress.XtraEditors.LabelControl();
             ((System.ComponentModel.ISupportInitialize)gridBaskilar).BeginInit();
             ((System.ComponentModel.ISupportInitialize)gridViewBaskilar).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)pnlAlt).BeginInit();
+            pnlAlt.SuspendLayout();
             SuspendLayout();
             //
             // gridBaskilar
@@ -47,7 +52,7 @@
             gridBaskilar.Location = new System.Drawing.Point(12, 12);
             gridBaskilar.MainView = gridViewBaskilar;
             gridBaskilar.Name = "gridBaskilar";
-            gridBaskilar.Size = new System.Drawing.Size(876, 496);
+            gridBaskilar.Size = new System.Drawing.Size(876, 448);
             gridBaskilar.TabIndex = 0;
             gridBaskilar.ViewCollection.AddRange(new DevExpress.XtraGrid.Views.Base.BaseView[] { gridViewBaskilar });
             //
@@ -57,12 +62,14 @@
             gridViewBaskilar.GridControl = gridBaskilar;
             gridViewBaskilar.Name = "gridViewBaskilar";
             gridViewBaskilar.OptionsBehavior.Editable = false;
+            gridViewBaskilar.OptionsDetail.EnableMasterViewMode = false;
             gridViewBaskilar.OptionsFind.AlwaysVisible = true;
             gridViewBaskilar.OptionsView.ShowGroupPanel = false;
             gridViewBaskilar.OptionsView.ShowIndicator = false;
             gridViewBaskilar.RowHeight = 32;
             gridViewBaskilar.CustomDrawCell += gridViewBaskilar_CustomDrawCell;
             gridViewBaskilar.CustomDrawEmptyForeground += gridViewBaskilar_CustomDrawEmptyForeground;
+            gridViewBaskilar.FocusedRowChanged += gridViewBaskilar_FocusedRowChanged;
             //
             // colTarih
             //
@@ -93,7 +100,7 @@
             colFilament.VisibleIndex = 2;
             colFilament.Width = 180;
             //
-            // colRenk  (özel çizim: renk karesi + kod)
+            // colRenk  (özel çizim: makaraların renk kareleri)
             //
             colRenk.Caption = "Renk";
             colRenk.FieldName = "RenkKodu";
@@ -133,12 +140,43 @@
             colDurum.VisibleIndex = 6;
             colDurum.Width = 90;
             //
+            // pnlAlt
+            //
+            pnlAlt.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+            pnlAlt.Controls.Add(btnSil);
+            pnlAlt.Controls.Add(lblSilAciklama);
+            pnlAlt.Dock = System.Windows.Forms.DockStyle.Bottom;
+            pnlAlt.Location = new System.Drawing.Point(12, 460);
+            pnlAlt.Name = "pnlAlt";
+            pnlAlt.Size = new System.Drawing.Size(876, 48);
+            pnlAlt.TabIndex = 1;
+            //
+            // btnSil
+            //
+            btnSil.Enabled = false;
+            btnSil.Location = new System.Drawing.Point(0, 12);
+            btnSil.Name = "btnSil";
+            btnSil.Size = new System.Drawing.Size(130, 32);
+            btnSil.TabIndex = 0;
+            btnSil.Text = "Baskıyı sil";
+            btnSil.Click += btnSil_Click;
+            //
+            // lblSilAciklama
+            //
+            lblSilAciklama.Appearance.ForeColor = System.Drawing.Color.FromArgb(107, 114, 128);
+            lblSilAciklama.Appearance.Options.UseForeColor = true;
+            lblSilAciklama.Location = new System.Drawing.Point(142, 20);
+            lblSilAciklama.Name = "lblSilAciklama";
+            lblSilAciklama.TabIndex = 1;
+            lblSilAciklama.Text = "Silinen baskıda düşülen gramlar makaralara geri eklenir.";
+            //
             // BaskiGecmisiForm
             //
             AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             ClientSize = new System.Drawing.Size(900, 520);
             Controls.Add(gridBaskilar);
+            Controls.Add(pnlAlt);
             MinimizeBox = false;
             Name = "BaskiGecmisiForm";
             Padding = new System.Windows.Forms.Padding(12);
@@ -148,6 +186,9 @@
             Load += BaskiGecmisiForm_Load;
             ((System.ComponentModel.ISupportInitialize)gridBaskilar).EndInit();
             ((System.ComponentModel.ISupportInitialize)gridViewBaskilar).EndInit();
+            ((System.ComponentModel.ISupportInitialize)pnlAlt).EndInit();
+            pnlAlt.ResumeLayout(false);
+            pnlAlt.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -162,5 +203,8 @@
         private DevExpress.XtraGrid.Columns.GridColumn colTahmini;
         private DevExpress.XtraGrid.Columns.GridColumn colKullanilan;
         private DevExpress.XtraGrid.Columns.GridColumn colDurum;
+        private DevExpress.XtraEditors.PanelControl pnlAlt;
+        private DevExpress.XtraEditors.SimpleButton btnSil;
+        private DevExpress.XtraEditors.LabelControl lblSilAciklama;
     }
 }

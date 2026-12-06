@@ -28,15 +28,13 @@ namespace FilamentDeposu.Services
             using var db = new AppDbContext();
             db.Database.EnsureCreated();
 
-            List<string> sutunlar = db.Database
-                .SqlQueryRaw<string>("SELECT name AS Value FROM pragma_table_info('Spools')")
-                .ToList();
+            List<string> sutunlar = Sutunlar(db, "Spools");
 
-            bool renkKoduYeniEklendi = SutunEkle(db, sutunlar, "ColorHex", "TEXT NOT NULL DEFAULT '#FFFFFF'");
-            SutunEkle(db, sutunlar, "Diameter", "REAL NOT NULL DEFAULT 1.75");
-            SutunEkle(db, sutunlar, "Note", "TEXT NOT NULL DEFAULT ''");
-            SutunEkle(db, sutunlar, "IsLoaded", "INTEGER NOT NULL DEFAULT 0");
-            bool konumYeniEklendi = SutunEkle(db, sutunlar, "Slot", "TEXT NOT NULL DEFAULT ''");
+            bool renkKoduYeniEklendi = SutunEkle(db, "Spools", sutunlar, "ColorHex", "TEXT NOT NULL DEFAULT '#FFFFFF'");
+            SutunEkle(db, "Spools", sutunlar, "Diameter", "REAL NOT NULL DEFAULT 1.75");
+            SutunEkle(db, "Spools", sutunlar, "Note", "TEXT NOT NULL DEFAULT ''");
+            SutunEkle(db, "Spools", sutunlar, "IsLoaded", "INTEGER NOT NULL DEFAULT 0");
+            bool konumYeniEklendi = SutunEkle(db, "Spools", sutunlar, "Slot", "TEXT NOT NULL DEFAULT ''");
 
             // Konum sütunundan önce "yazıcıda" işaretli makaralar harici makaradaydı.
             if (konumYeniEklendi)
@@ -49,6 +47,43 @@ namespace FilamentDeposu.Services
                 "\"Brand\" TEXT NOT NULL, " +
                 "\"Material\" TEXT NOT NULL, " +
                 "\"CreatedAt\" TEXT NOT NULL)");
+
+            // Baskı kaydına eklenen alanlar (Aşama 4).
+            List<string> baskiSutunlari = Sutunlar(db, "PrintJobs");
+            SutunEkle(db, "PrintJobs", baskiSutunlari, "FinishedAt", "TEXT NULL");
+            SutunEkle(db, "PrintJobs", baskiSutunlari, "FileName", "TEXT NOT NULL DEFAULT ''");
+            SutunEkle(db, "PrintJobs", baskiSutunlari, "PlateIndex", "INTEGER NOT NULL DEFAULT 0");
+            SutunEkle(db, "PrintJobs", baskiSutunlari, "EstimatedSeconds", "INTEGER NOT NULL DEFAULT 0");
+            SutunEkle(db, "PrintJobs", baskiSutunlari, "Note", "TEXT NOT NULL DEFAULT ''");
+
+            // Baskı + filament satırları. Tablo yeni oluşturulduysa eski baskılar tek satırlık kayda çevrilir.
+            bool satirTablosuYeni = !TabloVar(db, "PrintJobFilaments");
+            db.Database.ExecuteSqlRaw(
+                "CREATE TABLE IF NOT EXISTS \"PrintJobFilaments\" (" +
+                "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_PrintJobFilaments\" PRIMARY KEY AUTOINCREMENT, " +
+                "\"PrintJobId\" INTEGER NOT NULL, " +
+                "\"SpoolId\" INTEGER NOT NULL, " +
+                "\"FilamentNo\" INTEGER NOT NULL, " +
+                "\"Type\" TEXT NOT NULL, " +
+                "\"ColorHex\" TEXT NOT NULL, " +
+                "\"EstimatedGrams\" REAL NOT NULL, " +
+                "\"UsedGrams\" REAL NOT NULL, " +
+                "CONSTRAINT \"FK_PrintJobFilaments_PrintJobs_PrintJobId\" FOREIGN KEY (\"PrintJobId\") REFERENCES \"PrintJobs\" (\"Id\") ON DELETE CASCADE, " +
+                "CONSTRAINT \"FK_PrintJobFilaments_Spools_SpoolId\" FOREIGN KEY (\"SpoolId\") REFERENCES \"Spools\" (\"Id\") ON DELETE CASCADE)");
+            db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_PrintJobFilaments_PrintJobId\" ON \"PrintJobFilaments\" (\"PrintJobId\")");
+            db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_PrintJobFilaments_SpoolId\" ON \"PrintJobFilaments\" (\"SpoolId\")");
+            if (satirTablosuYeni)
+            {
+                db.Database.ExecuteSqlRaw(
+                    "INSERT INTO \"PrintJobFilaments\" (\"PrintJobId\", \"SpoolId\", \"FilamentNo\", \"Type\", \"ColorHex\", \"EstimatedGrams\", \"UsedGrams\") " +
+                    "SELECT \"Id\", \"SpoolId\", 0, '', '', \"EstimatedGrams\", \"ActualUsedGrams\" FROM \"PrintJobs\"");
+            }
+
+            // Uygulama ayarları (güvenlik payı vb.).
+            db.Database.ExecuteSqlRaw(
+                "CREATE TABLE IF NOT EXISTS \"AppSettings\" (" +
+                "\"Key\" TEXT NOT NULL CONSTRAINT \"PK_AppSettings\" PRIMARY KEY, " +
+                "\"Value\" TEXT NOT NULL)");
 
             // Eski kayıtlarda yalnızca renk adı vardı ("Siyah" gibi); bilinen adları renk koduna çevir.
             if (renkKoduYeniEklendi)
@@ -63,12 +98,23 @@ namespace FilamentDeposu.Services
             }
         }
 
-        private static bool SutunEkle(AppDbContext db, List<string> mevcutSutunlar, string sutun, string tanim)
+        private static List<string> Sutunlar(AppDbContext db, string tablo) =>
+            db.Database
+                .SqlQueryRaw<string>("SELECT name AS Value FROM pragma_table_info({0})", tablo)
+                .ToList();
+
+        private static bool TabloVar(AppDbContext db, string tablo) =>
+            db.Database
+                .SqlQueryRaw<string>("SELECT name AS Value FROM sqlite_master WHERE type = 'table' AND name = {0}", tablo)
+                .ToList()
+                .Count > 0;
+
+        private static bool SutunEkle(AppDbContext db, string tablo, List<string> mevcutSutunlar, string sutun, string tanim)
         {
             if (mevcutSutunlar.Contains(sutun, StringComparer.OrdinalIgnoreCase))
                 return false;
 
-            string sql = "ALTER TABLE \"Spools\" ADD COLUMN \"" + sutun + "\" " + tanim;
+            string sql = "ALTER TABLE \"" + tablo + "\" ADD COLUMN \"" + sutun + "\" " + tanim;
             db.Database.ExecuteSqlRaw(sql);
             return true;
         }

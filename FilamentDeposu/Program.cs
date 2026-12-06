@@ -22,6 +22,9 @@ namespace FilamentDeposu
             UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
             WindowsFormsSettings.SetAccentColor(Tema.Vurgu);
 
+            // Mesaj kutusu düğmeleri ve arama çubuğu Türkçe olsun (Yes/No → Evet/Hayır)
+            TurkceYerellestirme.Uygula();
+
             Application.Run(new Form1());
         }
     }

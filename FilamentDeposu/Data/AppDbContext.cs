@@ -11,6 +11,8 @@ namespace FilamentDeposu.Data
         public DbSet<PrintJob> PrintJobs { get; set; }
         public DbSet<PrinterConfig> PrinterConfigs { get; set; }
         public DbSet<CatalogEntry> CatalogEntries => Set<CatalogEntry>();   // kullanıcının eklediği marka/malzemeler
+        public DbSet<PrintJobFilament> PrintJobFilaments => Set<PrintJobFilament>(); // baskı + filament satırları
+        public DbSet<AppSetting> AppSettings => Set<AppSetting>();                // uygulama ayarları
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {

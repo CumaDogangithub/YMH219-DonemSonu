@@ -76,6 +76,8 @@ namespace FilamentDeposu
             DugmeSimgesi(btnYenile, Tema.SimgeYenile, Tema.GriYazi);
             DugmeSimgesi(btnDisaAktar, Tema.SimgeIndir, Tema.GriYazi);
             DugmeSimgesi(btnGecmis, Tema.SimgeGecmis, Tema.GriYazi);
+            DugmeSimgesi(btnYetecekMi, Tema.SimgeHesap, Tema.VurguKoyu);
+            DugmeSimgesi(btnAyarlar, Tema.SimgeAyarlar, Tema.GriYazi);
             DugmeSimgesi(btnDuzenle, Tema.SimgeDuzenle, Tema.KoyuYazi);
             DugmeSimgesi(btnYaziciDegistir, Tema.SimgeYazici, Tema.KoyuYazi);
             DugmeSimgesi(btnAyniEkle, Tema.SimgeKopyala, Tema.KoyuYazi);
@@ -84,6 +86,7 @@ namespace FilamentDeposu
             // Listeler: başlıklar gri, fareyle üstüne gelinen ve seçili satır açık turuncu
             foreach (GridView liste in new[] { gridViewMakaralar, gridViewSonBaskilar })
             {
+                liste.OptionsDetail.EnableMasterViewMode = false;   // satır başında "+" (alt tablo) çıkmasın
                 liste.Appearance.HeaderPanel.Font = Tema.BolumBasligi;
                 liste.Appearance.HeaderPanel.ForeColor = Tema.GriYazi;
                 liste.Appearance.HeaderPanel.Options.UseFont = true;
@@ -624,7 +627,24 @@ namespace FilamentDeposu
 
         private void btnGecmis_Click(object sender, EventArgs e)
         {
-            using var pencere = new BaskiGecmisiForm();
+            using var pencere = new BaskiGecmisiForm(_baskiServisi);
+            pencere.ShowDialog(this);
+            // Geçmişten baskı silindiyse gramlar makaralara geri eklendi; listeyi yenile.
+            if (pencere.DegisiklikVar)
+                MakaralariYukle(SeciliMakara()?.Id);
+        }
+
+        /// <summary>"Yetecek mi?" / baskı kaydı penceresi. Baskı kaydedilirse makaralar yeniden okunur.</summary>
+        private void btnYetecekMi_Click(object sender, EventArgs e)
+        {
+            using var pencere = new BaskiForm(_makaraServisi, _baskiServisi);
+            if (pencere.ShowDialog(this) == DialogResult.OK)
+                MakaralariYukle(SeciliMakara()?.Id);
+        }
+
+        private void btnAyarlar_Click(object sender, EventArgs e)
+        {
+            using var pencere = new AyarlarForm(new AyarService());
             pencere.ShowDialog(this);
         }
 

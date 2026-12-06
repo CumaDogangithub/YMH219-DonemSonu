@@ -50,6 +50,8 @@ namespace FilamentDeposu.Forms
             pnlOnizlemeYeri.Controls.Add(onizleme);
             popRenkPaneli.Controls.Add(renkSecici);
             renkSecici.RenkDegisti += (_, _) => RenkAyarla(renkSecici.RenkKodu);
+            // Seçici kapandıktan sonra renk kutusunu güncelle (kapanış tamamlansın diye BeginInvoke).
+            popRenk.Closed += (_, _) => BeginInvoke(RenkKutusunuGuncelle);
             txtNot.Properties.MaxLength = SpoolService.NotUzunlugu;
             spnAdet.Properties.MaxValue = SpoolService.EnFazlaRulo;
 
@@ -299,12 +301,11 @@ namespace FilamentDeposu.Forms
                 return;
             _seciliRenk = kod;
 
-            // Seçici açıkken değeri değiştirmek açılır pencereyi kapatabilir; kapanınca QueryResultValue yazar.
-            if (popRenk.IsPopupOpen)
-                popRenk.Refresh();
-            else
-                popRenk.EditValue = kod;
-            popRenk.Properties.ContextImageOptions.Image = kod == null ? null : Tema.RenkKaresi(Tema.RenkCevir(kod), S(16));
+            // DevExpress, açılır pencere açıkken renk kutusunun bir özelliği (Properties) değişirse
+            // pencereyi hemen kapatır. Bu yüzden seçici açıkken kutuya dokunulmaz; kutudaki kare
+            // ve kod, pencere kapanınca (popRenk.Closed) güncellenir.
+            if (!popRenk.IsPopupOpen)
+                RenkKutusunuGuncelle();
 
             // Renk adı boşsa ya da önceki renkten otomatik geldiyse, yeni rengin adını yaz.
             string yeniAd = kod == null ? string.Empty : FilamentKatalogu.RenkAdiniBul(kod);
@@ -314,6 +315,14 @@ namespace FilamentDeposu.Forms
             _otomatikRenkAdi = yeniAd;
 
             Yenile();
+        }
+
+        /// <summary>Renk kutusundaki kodu ve renk karesini seçili renge göre yazar.</summary>
+        private void RenkKutusunuGuncelle()
+        {
+            popRenk.EditValue = _seciliRenk;
+            popRenk.Properties.ContextImageOptions.Image =
+                _seciliRenk == null ? null : Tema.RenkKaresi(Tema.RenkCevir(_seciliRenk), S(16));
         }
 
         /// <summary>Renk kutusuna tıklanınca: seçiciyi mevcut renk ve hazır renklerle hazırla.</summary>

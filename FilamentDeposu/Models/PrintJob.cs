@@ -1,20 +1,30 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace FilamentDeposu.Models
+﻿namespace FilamentDeposu.Models
 {
+    /// <summary>
+    /// Bir baskı. Hangi makaradan kaç gram harcandığı <see cref="Filaments"/> satırlarındadır
+    /// (çok renkli AMS baskısında her makara için bir satır).
+    /// </summary>
     public class PrintJob
     {
+        public const string Basiliyor = "Running";
+        public const string Tamamlandi = "Completed";
+        public const string Basarisiz = "Failed";
+        public const string IptalEdildi = "Cancelled";
+
         public int Id { get; set; }
         public string ModelName { get; set; } = string.Empty;
-        public int SpoolId { get; set; }
-        public Spool? Spool { get; set; }                      // Makara ilişkisi
-        public double EstimatedGrams { get; set; }             // Slicer tahmini (g)
-        public double ActualUsedGrams { get; set; }            // Gerçekleşen harcama (g)
-        public string Status { get; set; } = "Running";        // Running, Completed, Failed
-        public DateTime PrintDate { get; set; } = DateTime.Now;
+        public int SpoolId { get; set; }                       // Ana makara (ilk filament satırı); eski kayıtlarla uyum için
+        public Spool? Spool { get; set; }
+        public double EstimatedGrams { get; set; }             // Slicer tahmini, tüm filamentlerin toplamı (g)
+        public double ActualUsedGrams { get; set; }            // Gerçekleşen harcama, toplam (g)
+        public string Status { get; set; } = Basiliyor;       // Running, Completed, Failed, Cancelled
+        public DateTime PrintDate { get; set; } = DateTime.Now; // Başlangıç
+        public DateTime? FinishedAt { get; set; }              // Bitiş (bilinmiyorsa boş)
+        public string FileName { get; set; } = string.Empty;   // .gcode.3mf dosya adı (elle girilen baskıda boş)
+        public int PlateIndex { get; set; }                    // Dosyadaki plaka no (bilinmiyorsa 0)
+        public int EstimatedSeconds { get; set; }              // Slicer'ın tahmini süresi (sn)
+        public string Note { get; set; } = string.Empty;
+
+        public List<PrintJobFilament> Filaments { get; set; } = new();
     }
 }

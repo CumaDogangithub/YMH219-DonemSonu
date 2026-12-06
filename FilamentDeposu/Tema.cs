@@ -23,6 +23,10 @@ namespace FilamentDeposu
         public static readonly Color SatirSecili = Color.FromArgb(255, 241, 230);   // seçili satır (çok açık turuncu)
         public static readonly Color SatirUstunde = Color.FromArgb(255, 249, 243);  // fare üstündeki satır
         public static readonly Color Basari = Color.FromArgb(22, 163, 74);          // "hazır" yazısı (yeşil)
+        public static readonly Color BasariKoyu = Color.FromArgb(21, 128, 61);      // "Yeter" yazısı
+        public static readonly Color BasariAcik = Color.FromArgb(220, 252, 231);    // "Yeter" zemini
+        public static readonly Color Sinirda = Color.FromArgb(180, 83, 9);          // "Sınırda" yazısı (koyu amber)
+        public static readonly Color SinirdaAcik = Color.FromArgb(254, 243, 199);   // "Sınırda" zemini
 
         // ---- Yazı tipleri ----
         public static readonly Font Normal = new("Segoe UI", 9F);
@@ -58,6 +62,9 @@ namespace FilamentDeposu
         public const string SimgeUyari = "\uE7BA";
         public const string SimgeKutuphane = "\uE8F1";
         public const string SimgeOnay = "\uE73E";
+        public const string SimgeAyarlar = "\uE713";
+        public const string SimgeHesap = "\uE8EF";    // "Yetecek mi?" düğmesi (hesap makinesi)
+        public const string SimgeDosya = "\uE8E5";    // dosya aç
 
         private static readonly Dictionary<string, Bitmap> _simgeOnbellegi = new();
 
