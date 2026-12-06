@@ -13,10 +13,14 @@ namespace FilamentDeposu.Forms
     /// </summary>
     public partial class FilamentEkleForm : XtraForm
     {
-        private const int SikRenkSayisi = 12;
+        private const int HazirRenkSayisi = 20;
 
-        // Önizleme kartı kodla oluşturulur (Visual Studio tasarımcısı özel kontrolleri silebiliyor).
+        // Özel çizimli kontroller kodla oluşturulur (Visual Studio tasarımcısı bunları silebiliyor).
         private readonly MakaraOnizleme onizleme = new() { BosMetin = string.Empty, Dock = DockStyle.Fill };
+        private readonly HexRenkSecici renkSecici = new() { Dock = DockStyle.Fill };
+
+        private string? _seciliRenk;                                   // #RRGGBB ya da null
+        private Dictionary<string, Spool> _amsDolulugu = new();         // dolu AMS yuvaları
 
         private readonly SpoolService _servis;
         private readonly KatalogService _katalog = new();
@@ -44,14 +48,17 @@ namespace FilamentDeposu.Forms
             _duzenleme = duzenleme && kaynak != null;
 
             pnlOnizlemeYeri.Controls.Add(onizleme);
+            popRenkPaneli.Controls.Add(renkSecici);
+            renkSecici.RenkDegisti += (_, _) => RenkAyarla(renkSecici.RenkKodu);
             txtNot.Properties.MaxLength = SpoolService.NotUzunlugu;
             spnAdet.Properties.MaxValue = SpoolService.EnFazlaRulo;
 
             // Seçim kutularının sağına "+" düğmesi: listede yoksa yeni marka / malzeme eklenir.
             ArtiDugmesiEkle(cmbMarka, "Listede yoksa yeni marka ekle");
             ArtiDugmesiEkle(cmbMalzeme, "Listede yoksa yeni malzeme ekle");
-            btnKaydet.ImageOptions.Image = Tema.Simge(Tema.SimgeOnay, Color.White, (int)Math.Round(16 * DeviceDpi / 96f));
+            btnKaydet.ImageOptions.Image = Tema.Simge(Tema.SimgeOnay, Color.White, S(16));
             MarkalariDoldur();
+            AmsYuvalariniDoldur();
 
             if (kaynak != null)
             {
@@ -60,7 +67,7 @@ namespace FilamentDeposu.Forms
                 cmbMalzeme.EditValue = kaynak.Material;
 
                 if (SpoolService.RenkKoduGecerliMi(kaynak.ColorHex))
-                    clrRenk.EditValue = Tema.RenkCevir(kaynak.ColorHex);
+                    RenkAyarla(kaynak.ColorHex);
                 txtRenkAdi.EditValue = kaynak.Color;
                 _otomatikRenkAdi = FilamentKatalogu.RenkAdiniBul(kaynak.ColorHex);
 
@@ -71,7 +78,7 @@ namespace FilamentDeposu.Forms
                 if (_duzenleme)
                 {
                     txtNot.EditValue = kaynak.Note;
-                    tglYazicida.IsOn = kaynak.IsLoaded;
+                    KonumuGoster(kaynak.Slot);
                 }
             }
             else
@@ -89,6 +96,10 @@ namespace FilamentDeposu.Forms
                 btnKaydet.Text = "Kaydet";
                 lblAdet.Visible = false;
                 spnAdet.Visible = false;
+                // Adet gizlenince Not alanı satırın tamamını kullansın.
+                txtNot.Width = txtNot.Right - spnAdet.Left;
+                txtNot.Left = spnAdet.Left;
+                lblNot.Left = lblAdet.Left;
             }
             else if (kaynak != null)
             {
@@ -97,9 +108,10 @@ namespace FilamentDeposu.Forms
             }
 
             _yukleniyor = false;
-            SikRenkleriDoldur();
             Yenile();
         }
+
+        private int S(int piksel) => (int)Math.Round(piksel * DeviceDpi / 96f);
 
         private static decimal Sinirla(double gram) => (decimal)Math.Clamp(Math.Round(gram, 1), 0, 10000);
 
@@ -111,7 +123,10 @@ namespace FilamentDeposu.Forms
 
             string? hata = Hata();
             btnKaydet.Enabled = hata == null;
-            lblDurumMesaji.Text = hata == null ? "Kaydetmeye hazır." : "Eksik: " + hata;
+            string hazir = "Kaydetmeye hazır.";
+            if (hata == null && YuvadakiBaskaMakara() is Spool yuvadaki)
+                hazir += $"  {YaziciKonumu.KisaAd(yuvadaki.Slot)} yuvasındaki {yuvadaki.DisplayName} ({yuvadaki.ColorLabel}) rafa alınacak.";
+            lblDurumMesaji.Text = hata == null ? hazir : "Eksik: " + hata;
             lblDurumMesaji.ImageOptions.Image = Tema.Simge(hata == null ? Tema.SimgeOnay : Tema.SimgeUyari,
                 hata == null ? Tema.Basari : Tema.GriYazi, (int)Math.Round(14 * DeviceDpi / 96f));
             lblDurumMesaji.Appearance.ForeColor = hata == null ? Tema.Basari : Tema.GriYazi;
@@ -128,14 +143,12 @@ namespace FilamentDeposu.Forms
         {
             if (_yukleniyor) return;
             MalzemeleriDoldur();
-            SikRenkleriDoldur();
             Yenile();
         }
 
         private void cmbMalzeme_EditValueChanged(object sender, EventArgs e)
         {
             if (_yukleniyor) return;
-            SikRenkleriDoldur();
             Yenile();
         }
 
@@ -273,42 +286,57 @@ namespace FilamentDeposu.Forms
         // Renk
         // ---------------------------------------------------------------
 
-        private string? SeciliRenkKodu() =>
-            clrRenk.EditValue is Color renk && !renk.IsEmpty && renk.A > 0 ? Tema.RenkKodu(renk) : null;
+        private string? SeciliRenkKodu() => _seciliRenk;
 
-        private void clrRenk_EditValueChanged(object sender, EventArgs e)
+        /// <summary>
+        /// Seçili rengi ayarlar: renk kutusundaki kare + kod, otomatik renk adı ve önizleme.
+        /// Hex seçicide renk değiştikçe çağrılır.
+        /// </summary>
+        private void RenkAyarla(string? kod)
         {
-            if (_yukleniyor) return;
+            kod = SpoolService.RenkKoduGecerliMi(kod) ? kod!.ToUpperInvariant() : null;
+            if (kod == _seciliRenk)
+                return;
+            _seciliRenk = kod;
+
+            // Seçici açıkken değeri değiştirmek açılır pencereyi kapatabilir; kapanınca QueryResultValue yazar.
+            if (popRenk.IsPopupOpen)
+                popRenk.Refresh();
+            else
+                popRenk.EditValue = kod;
+            popRenk.Properties.ContextImageOptions.Image = kod == null ? null : Tema.RenkKaresi(Tema.RenkCevir(kod), S(16));
 
             // Renk adı boşsa ya da önceki renkten otomatik geldiyse, yeni rengin adını yaz.
-            string? kod = SeciliRenkKodu();
             string yeniAd = kod == null ? string.Empty : FilamentKatalogu.RenkAdiniBul(kod);
             string mevcutAd = txtRenkAdi.Text.Trim();
             if (mevcutAd.Length == 0 || mevcutAd == _otomatikRenkAdi)
                 txtRenkAdi.EditValue = yeniAd;
             _otomatikRenkAdi = yeniAd;
 
-            foreach (RenkKutusu nokta in flpSikRenkler.Controls.OfType<RenkKutusu>())
-                nokta.Secili = nokta.Kod == kod;
-
             Yenile();
         }
 
-        /// <summary>Kutuda rengin kodu yazsın (#46A8F9).</summary>
-        private void clrRenk_CustomDisplayText(object sender, CustomDisplayTextEventArgs e)
+        /// <summary>Renk kutusuna tıklanınca: seçiciyi mevcut renk ve hazır renklerle hazırla.</summary>
+        private void popRenk_QueryPopUp(object? sender, System.ComponentModel.CancelEventArgs e)
         {
-            if (e.Value is Color renk && !renk.IsEmpty && renk.A > 0)
-                e.DisplayText = Tema.RenkKodu(renk);
+            renkSecici.HazirRenkleriAyarla(HazirRenkler());
+            renkSecici.RenkKodu = _seciliRenk;
         }
 
-        /// <summary>
-        /// "Sık kullanılanlar" satırı: önce bu marka + malzemeyle daha önce kullandığın renkler,
-        /// kalan yer hazır renklerle dolar.
-        /// </summary>
-        private void SikRenkleriDoldur()
+        private void popRenk_QueryDisplayText(object sender, QueryDisplayTextEventArgs e)
+        {
+            e.DisplayText = _seciliRenk ?? string.Empty;
+        }
+
+        private void popRenk_QueryResultValue(object sender, QueryResultValueEventArgs e)
+        {
+            e.Value = _seciliRenk;
+        }
+
+        /// <summary>Önce bu marka + malzemeyle daha önce kullandığın renkler, sonra hazır renkler.</summary>
+        private List<(string Kod, string Ad)> HazirRenkler()
         {
             var renkler = new List<(string Kod, string Ad)>();
-
             string marka = cmbMarka.Text.Trim();
             string malzeme = cmbMalzeme.Text.Trim();
             if (marka.Length > 0 && malzeme.Length > 0)
@@ -326,41 +354,98 @@ namespace FilamentDeposu.Forms
             foreach (var renk in FilamentKatalogu.Renkler)
                 renkler.Add((renk.Kod.ToUpperInvariant(), renk.Ad));
 
-            string? secili = SeciliRenkKodu();
-            var gosterilecek = renkler
+            return renkler
                 .GroupBy(r => r.Kod, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.First())
-                .Take(SikRenkSayisi)
+                .Take(HazirRenkSayisi)
                 .ToList();
+        }
 
-            flpSikRenkler.SuspendLayout();
+        // ---------------------------------------------------------------
+        // Konum: Rafta / Harici / AMS yuvası
+        // ---------------------------------------------------------------
+
+        /// <summary>AMS yuvaları listesi: "A2 · Sunlu PETG (Açık Mavi)" gibi doluluğu da gösterir.</summary>
+        private void AmsYuvalariniDoldur()
+        {
             try
             {
-                foreach (RenkKutusu eski in flpSikRenkler.Controls.OfType<RenkKutusu>().ToList())
-                {
-                    flpSikRenkler.Controls.Remove(eski);
-                    eski.Dispose();
-                }
+                _amsDolulugu = _servis.AmsDolulugu();
+            }
+            catch
+            {
+                _amsDolulugu = new Dictionary<string, Spool>();
+            }
 
-                int boyut = Math.Max(16, flpSikRenkler.ClientSize.Height - 2);
-                foreach (var (kod, ad) in gosterilecek)
+            cmbAmsYuvasi.Properties.Items.BeginUpdate();
+            try
+            {
+                cmbAmsYuvasi.Properties.Items.Clear();
+                foreach (string yuva in YaziciKonumu.AmsYuvalari)
                 {
-                    var nokta = new RenkKutusu(kod, ad, boyut) { Secili = kod == secili };
-                    nokta.Click += SikRenk_Click;
-                    ToolTipController.DefaultController.SetToolTip(nokta, string.IsNullOrEmpty(ad) ? kod : $"{ad}  {kod}");
-                    flpSikRenkler.Controls.Add(nokta);
+                    string aciklama = yuva + "  ·  boş";
+                    if (_amsDolulugu.TryGetValue(yuva, out Spool? dolu))
+                        aciklama = _duzenleme && dolu.Id == _kaynak!.Id
+                            ? yuva + "  ·  bu makara"
+                            : $"{yuva}  ·  {dolu.DisplayName} ({dolu.ColorLabel})";
+                    cmbAmsYuvasi.Properties.Items.Add(new ImageComboBoxItem(aciklama, yuva));
                 }
             }
             finally
             {
-                flpSikRenkler.ResumeLayout();
+                cmbAmsYuvasi.Properties.Items.EndUpdate();
             }
         }
 
-        private void SikRenk_Click(object? sender, EventArgs e)
+        private void KonumuGoster(string? konum)
         {
-            if (sender is RenkKutusu nokta)
-                clrRenk.EditValue = Tema.RenkCevir(nokta.Kod);
+            konum = YaziciKonumu.Duzenle(konum);
+            if (YaziciKonumu.AmsMi(konum))
+            {
+                btnKonumAms.Checked = true;
+                cmbAmsYuvasi.EditValue = konum;
+            }
+            else if (konum == YaziciKonumu.Harici)
+            {
+                btnKonumHarici.Checked = true;
+            }
+            else
+            {
+                btnKonumRaf.Checked = true;
+            }
+            cmbAmsYuvasi.Enabled = btnKonumAms.Checked;
+        }
+
+        private void konum_CheckedChanged(object? sender, EventArgs e)
+        {
+            // Grup düğmelerinde biri seçilince diğeri de "seçimi kalktı" diye tetiklenir; yalnız seçileni işle.
+            if (sender is CheckButton { Checked: false })
+                return;
+
+            cmbAmsYuvasi.Enabled = btnKonumAms.Checked;
+            if (btnKonumAms.Checked && cmbAmsYuvasi.EditValue == null)
+            {
+                // İlk boş yuvayı öner.
+                string? bos = YaziciKonumu.AmsYuvalari.FirstOrDefault(y => !_amsDolulugu.ContainsKey(y));
+                cmbAmsYuvasi.EditValue = bos ?? YaziciKonumu.AmsYuvalari.First();
+            }
+            Yenile();
+        }
+
+        private string SeciliKonum()
+        {
+            if (btnKonumHarici.Checked) return YaziciKonumu.Harici;
+            if (btnKonumAms.Checked) return cmbAmsYuvasi.EditValue as string ?? "?";
+            return YaziciKonumu.Raf;
+        }
+
+        /// <summary>Seçilen AMS yuvasında başka bir makara varsa o makara (kaydedince rafa alınacak).</summary>
+        private Spool? YuvadakiBaskaMakara()
+        {
+            string konum = SeciliKonum();
+            if (!YaziciKonumu.AmsMi(konum) || !_amsDolulugu.TryGetValue(konum, out Spool? dolu))
+                return null;
+            return _duzenleme && dolu.Id == _kaynak!.Id ? null : dolu;
         }
 
         // ---------------------------------------------------------------
@@ -428,12 +513,18 @@ namespace FilamentDeposu.Forms
             InitialWeight = (double)spnToplam.Value,
             RemainingWeight = (double)spnKalan.Value,
             Note = txtNot.Text.Trim(),
-            IsLoaded = tglYazicida.IsOn,
+            Slot = SeciliKonum(),
+            IsLoaded = SeciliKonum() != YaziciKonumu.Raf,
             IsActive = true,
             CreatedAt = _duzenleme ? _kaynak!.CreatedAt : DateTime.Now
         };
 
-        private string? Hata() => SpoolService.DogrulamaHatasi(FormdakiMakara());
+        private string? Hata()
+        {
+            if (btnKonumAms.Checked && cmbAmsYuvasi.EditValue == null)
+                return "AMS yuvası seçilmedi.";
+            return SpoolService.DogrulamaHatasi(FormdakiMakara());
+        }
 
         private void btnKaydet_Click(object sender, EventArgs e)
         {

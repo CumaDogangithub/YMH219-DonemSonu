@@ -29,14 +29,14 @@
         private void InitializeComponent()
         {
             pnlBaslik = new DevExpress.XtraEditors.PanelControl();
-            flpAksiyonlar = new System.Windows.Forms.FlowLayoutPanel();
+            flpAksiyonlar = new FlowLayoutPanel();
             btnYeniMakara = new DevExpress.XtraEditors.SimpleButton();
             btnGecmis = new DevExpress.XtraEditors.SimpleButton();
             btnDisaAktar = new DevExpress.XtraEditors.SimpleButton();
             btnYenile = new DevExpress.XtraEditors.SimpleButton();
             lblAltBaslik = new DevExpress.XtraEditors.LabelControl();
             lblUygulama = new DevExpress.XtraEditors.LabelControl();
-            tlpOzet = new System.Windows.Forms.TableLayoutPanel();
+            tlpOzet = new TableLayoutPanel();
             pnlDetay = new DevExpress.XtraEditors.PanelControl();
             pnlDetayKart = new DevExpress.XtraEditors.PanelControl();
             gridSonBaskilar = new DevExpress.XtraGrid.GridControl();
@@ -44,13 +44,13 @@
             colSBModel = new DevExpress.XtraGrid.Columns.GridColumn();
             colSBGram = new DevExpress.XtraGrid.Columns.GridColumn();
             colSBTarih = new DevExpress.XtraGrid.Columns.GridColumn();
-            tlpDetayButonlar = new System.Windows.Forms.TableLayoutPanel();
+            tlpDetayButonlar = new TableLayoutPanel();
             btnDuzenle = new DevExpress.XtraEditors.SimpleButton();
             btnYaziciDegistir = new DevExpress.XtraEditors.SimpleButton();
             btnAyniEkle = new DevExpress.XtraEditors.SimpleButton();
             btnSil = new DevExpress.XtraEditors.SimpleButton();
             lblSonBaskilar = new DevExpress.XtraEditors.LabelControl();
-            pnlOnizlemeYeri = new System.Windows.Forms.Panel();
+            pnlOnizlemeYeri = new Panel();
             lblDetayBaslik = new DevExpress.XtraEditors.LabelControl();
             pnlListe = new DevExpress.XtraEditors.PanelControl();
             gridMakaralar = new DevExpress.XtraGrid.GridControl();
@@ -68,14 +68,13 @@
             colXNot = new DevExpress.XtraGrid.Columns.GridColumn();
             colXEklenme = new DevExpress.XtraGrid.Columns.GridColumn();
             pnlListeUst = new DevExpress.XtraEditors.PanelControl();
-            flpListeAraclari = new System.Windows.Forms.FlowLayoutPanel();
+            flpListeAraclari = new FlowLayoutPanel();
             searchMakara = new DevExpress.XtraEditors.SearchControl();
             cmbMalzemeFiltre = new DevExpress.XtraEditors.ComboBoxEdit();
             lblListe = new DevExpress.XtraEditors.LabelControl();
             ((System.ComponentModel.ISupportInitialize)pnlBaslik).BeginInit();
             pnlBaslik.SuspendLayout();
             flpAksiyonlar.SuspendLayout();
-            tlpOzet.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pnlDetay).BeginInit();
             pnlDetay.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pnlDetayKart).BeginInit();
@@ -93,135 +92,138 @@
             ((System.ComponentModel.ISupportInitialize)searchMakara.Properties).BeginInit();
             ((System.ComponentModel.ISupportInitialize)cmbMalzemeFiltre.Properties).BeginInit();
             SuspendLayout();
-            //
-            // pnlBaslik  (uygulama adı + sağda işlem düğmeleri)
-            //
+            // 
+            // pnlBaslik
+            // 
             pnlBaslik.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
             pnlBaslik.Controls.Add(flpAksiyonlar);
             pnlBaslik.Controls.Add(lblAltBaslik);
             pnlBaslik.Controls.Add(lblUygulama);
-            pnlBaslik.Dock = System.Windows.Forms.DockStyle.Top;
-            pnlBaslik.Location = new System.Drawing.Point(16, 16);
+            pnlBaslik.Dock = DockStyle.Top;
+            pnlBaslik.Location = new Point(16, 16);
             pnlBaslik.Name = "pnlBaslik";
-            pnlBaslik.Size = new System.Drawing.Size(1248, 66);
+            pnlBaslik.Size = new Size(1248, 66);
             pnlBaslik.TabIndex = 0;
-            //
-            // flpAksiyonlar  (sağdan sola: ilk eklenen en sağda)
-            //
+            // 
+            // flpAksiyonlar
+            // 
             flpAksiyonlar.AutoSize = true;
-            flpAksiyonlar.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            flpAksiyonlar.BackColor = System.Drawing.Color.Transparent;
+            flpAksiyonlar.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            flpAksiyonlar.BackColor = Color.Transparent;
             flpAksiyonlar.Controls.Add(btnYeniMakara);
             flpAksiyonlar.Controls.Add(btnGecmis);
             flpAksiyonlar.Controls.Add(btnDisaAktar);
             flpAksiyonlar.Controls.Add(btnYenile);
-            flpAksiyonlar.Dock = System.Windows.Forms.DockStyle.Right;
-            flpAksiyonlar.FlowDirection = System.Windows.Forms.FlowDirection.RightToLeft;
-            flpAksiyonlar.Location = new System.Drawing.Point(688, 0);
+            flpAksiyonlar.Dock = DockStyle.Right;
+            flpAksiyonlar.FlowDirection = FlowDirection.RightToLeft;
+            flpAksiyonlar.Location = new Point(692, 0);
             flpAksiyonlar.Name = "flpAksiyonlar";
-            flpAksiyonlar.Size = new System.Drawing.Size(560, 66);
+            flpAksiyonlar.Size = new Size(556, 66);
             flpAksiyonlar.TabIndex = 2;
             flpAksiyonlar.WrapContents = false;
-            //
+            // 
             // btnYeniMakara
-            //
-            btnYeniMakara.Appearance.BackColor = System.Drawing.Color.FromArgb(249, 115, 22);
-            btnYeniMakara.Appearance.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F);
-            btnYeniMakara.Appearance.ForeColor = System.Drawing.Color.White;
+            // 
+            btnYeniMakara.Appearance.BackColor = Color.FromArgb(249, 115, 22);
+            btnYeniMakara.Appearance.Font = new Font("Segoe UI Semibold", 9.5F);
+            btnYeniMakara.Appearance.ForeColor = Color.White;
             btnYeniMakara.Appearance.Options.UseBackColor = true;
             btnYeniMakara.Appearance.Options.UseFont = true;
             btnYeniMakara.Appearance.Options.UseForeColor = true;
-            btnYeniMakara.Margin = new System.Windows.Forms.Padding(8, 14, 0, 0);
+            btnYeniMakara.Location = new Point(410, 14);
+            btnYeniMakara.Margin = new Padding(8, 14, 0, 0);
             btnYeniMakara.Name = "btnYeniMakara";
-            btnYeniMakara.Size = new System.Drawing.Size(146, 36);
+            btnYeniMakara.Size = new Size(146, 36);
             btnYeniMakara.TabIndex = 0;
             btnYeniMakara.Text = "Yeni Makara";
             btnYeniMakara.Click += btnYeniMakara_Click;
-            //
+            // 
             // btnGecmis
-            //
-            btnGecmis.Margin = new System.Windows.Forms.Padding(8, 14, 0, 0);
+            // 
+            btnGecmis.Location = new Point(260, 14);
+            btnGecmis.Margin = new Padding(8, 14, 0, 0);
             btnGecmis.Name = "btnGecmis";
-            btnGecmis.Size = new System.Drawing.Size(142, 36);
+            btnGecmis.Size = new Size(142, 36);
             btnGecmis.TabIndex = 1;
             btnGecmis.Text = "Baskı Geçmişi";
             btnGecmis.Click += btnGecmis_Click;
-            //
+            // 
             // btnDisaAktar
-            //
-            btnDisaAktar.Margin = new System.Windows.Forms.Padding(8, 14, 0, 0);
+            // 
+            btnDisaAktar.Location = new Point(114, 14);
+            btnDisaAktar.Margin = new Padding(8, 14, 0, 0);
             btnDisaAktar.Name = "btnDisaAktar";
-            btnDisaAktar.Size = new System.Drawing.Size(138, 36);
+            btnDisaAktar.Size = new Size(138, 36);
             btnDisaAktar.TabIndex = 2;
             btnDisaAktar.Text = "Excel'e Aktar";
             btnDisaAktar.Click += btnDisaAktar_Click;
-            //
+            // 
             // btnYenile
-            //
-            btnYenile.Margin = new System.Windows.Forms.Padding(8, 14, 0, 0);
+            // 
+            btnYenile.Location = new Point(8, 14);
+            btnYenile.Margin = new Padding(8, 14, 0, 0);
             btnYenile.Name = "btnYenile";
-            btnYenile.Size = new System.Drawing.Size(98, 36);
+            btnYenile.Size = new Size(98, 36);
             btnYenile.TabIndex = 3;
             btnYenile.Text = "Yenile";
             btnYenile.Click += btnYenile_Click;
-            //
+            // 
             // lblAltBaslik
-            //
-            lblAltBaslik.Appearance.ForeColor = System.Drawing.Color.FromArgb(107, 114, 128);
+            // 
+            lblAltBaslik.Appearance.ForeColor = Color.FromArgb(107, 114, 128);
             lblAltBaslik.Appearance.Options.UseForeColor = true;
-            lblAltBaslik.Location = new System.Drawing.Point(46, 40);
+            lblAltBaslik.Location = new Point(46, 40);
             lblAltBaslik.Name = "lblAltBaslik";
+            lblAltBaslik.Size = new Size(160, 13);
             lblAltBaslik.TabIndex = 1;
             lblAltBaslik.Text = "Bambu Lab makara ve baskı takibi";
-            //
+            // 
             // lblUygulama
-            //
-            lblUygulama.Appearance.Font = new System.Drawing.Font("Segoe UI Semibold", 16F);
-            lblUygulama.Appearance.ForeColor = System.Drawing.Color.FromArgb(31, 41, 55);
+            // 
+            lblUygulama.Appearance.Font = new Font("Segoe UI Semibold", 16F);
+            lblUygulama.Appearance.ForeColor = Color.FromArgb(31, 41, 55);
             lblUygulama.Appearance.Options.UseFont = true;
             lblUygulama.Appearance.Options.UseForeColor = true;
             lblUygulama.ImageAlignToText = DevExpress.XtraEditors.ImageAlignToText.LeftCenter;
             lblUygulama.IndentBetweenImageAndText = 10;
-            lblUygulama.Location = new System.Drawing.Point(0, 4);
+            lblUygulama.Location = new Point(0, 4);
             lblUygulama.Name = "lblUygulama";
+            lblUygulama.Size = new Size(161, 30);
             lblUygulama.TabIndex = 0;
             lblUygulama.Text = "Filament Deposu";
-            //
-            // tlpOzet  (4 özet kartı)
-            //
-            tlpOzet.BackColor = System.Drawing.Color.Transparent;
+            // 
+            // tlpOzet
+            // 
+            tlpOzet.BackColor = Color.Transparent;
             tlpOzet.ColumnCount = 4;
-            tlpOzet.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            tlpOzet.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            tlpOzet.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            tlpOzet.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            tlpOzet.Dock = System.Windows.Forms.DockStyle.Top;
-            tlpOzet.Location = new System.Drawing.Point(16, 78);
+            tlpOzet.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+            tlpOzet.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+            tlpOzet.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+            tlpOzet.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+            tlpOzet.Dock = DockStyle.Top;
+            tlpOzet.Location = new Point(16, 82);
             tlpOzet.Name = "tlpOzet";
-            tlpOzet.Padding = new System.Windows.Forms.Padding(0, 6, 0, 10);
+            tlpOzet.Padding = new Padding(0, 6, 0, 10);
             tlpOzet.RowCount = 1;
-            tlpOzet.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            tlpOzet.Size = new System.Drawing.Size(1248, 112);
+            tlpOzet.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpOzet.Size = new Size(1248, 112);
             tlpOzet.TabIndex = 1;
-            //
-            // (Özet kartları OzetKarti türünde; Form1.cs içinde kodla eklenir ki
-            //  Visual Studio tasarımcısı onları silemesin.)
-            //
-            // pnlDetay  (sağdaki "Seçili makara" paneli)
-            //
+            // 
+            // pnlDetay
+            // 
             pnlDetay.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
             pnlDetay.Controls.Add(pnlDetayKart);
-            pnlDetay.Dock = System.Windows.Forms.DockStyle.Right;
-            pnlDetay.Location = new System.Drawing.Point(888, 190);
+            pnlDetay.Dock = DockStyle.Right;
+            pnlDetay.Location = new Point(888, 194);
             pnlDetay.Name = "pnlDetay";
-            pnlDetay.Padding = new System.Windows.Forms.Padding(16, 0, 0, 0);
-            pnlDetay.Size = new System.Drawing.Size(376, 594);
+            pnlDetay.Padding = new Padding(16, 0, 0, 0);
+            pnlDetay.Size = new Size(376, 590);
             pnlDetay.TabIndex = 3;
-            //
-            // pnlDetayKart  (beyaz kart)
-            //
-            pnlDetayKart.Appearance.BackColor = System.Drawing.Color.White;
-            pnlDetayKart.Appearance.BorderColor = System.Drawing.Color.FromArgb(229, 231, 235);
+            // 
+            // pnlDetayKart
+            // 
+            pnlDetayKart.Appearance.BackColor = Color.White;
+            pnlDetayKart.Appearance.BorderColor = Color.FromArgb(229, 231, 235);
             pnlDetayKart.Appearance.Options.UseBackColor = true;
             pnlDetayKart.Appearance.Options.UseBorderColor = true;
             pnlDetayKart.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.Simple;
@@ -230,25 +232,25 @@
             pnlDetayKart.Controls.Add(lblSonBaskilar);
             pnlDetayKart.Controls.Add(pnlOnizlemeYeri);
             pnlDetayKart.Controls.Add(lblDetayBaslik);
-            pnlDetayKart.Dock = System.Windows.Forms.DockStyle.Fill;
-            pnlDetayKart.Location = new System.Drawing.Point(16, 0);
+            pnlDetayKart.Dock = DockStyle.Fill;
+            pnlDetayKart.Location = new Point(16, 0);
             pnlDetayKart.Name = "pnlDetayKart";
-            pnlDetayKart.Padding = new System.Windows.Forms.Padding(14, 12, 14, 14);
-            pnlDetayKart.Size = new System.Drawing.Size(360, 594);
+            pnlDetayKart.Padding = new Padding(14, 12, 14, 14);
+            pnlDetayKart.Size = new Size(360, 590);
             pnlDetayKart.TabIndex = 0;
-            //
+            // 
             // gridSonBaskilar
-            //
-            gridSonBaskilar.Dock = System.Windows.Forms.DockStyle.Fill;
-            gridSonBaskilar.Location = new System.Drawing.Point(16, 404);
+            // 
+            gridSonBaskilar.Dock = DockStyle.Fill;
+            gridSonBaskilar.Location = new Point(16, 408);
             gridSonBaskilar.MainView = gridViewSonBaskilar;
             gridSonBaskilar.Name = "gridSonBaskilar";
-            gridSonBaskilar.Size = new System.Drawing.Size(340, 104);
+            gridSonBaskilar.Size = new Size(328, 76);
             gridSonBaskilar.TabIndex = 4;
             gridSonBaskilar.ViewCollection.AddRange(new DevExpress.XtraGrid.Views.Base.BaseView[] { gridViewSonBaskilar });
-            //
+            // 
             // gridViewSonBaskilar
-            //
+            // 
             gridViewSonBaskilar.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
             gridViewSonBaskilar.Columns.AddRange(new DevExpress.XtraGrid.Columns.GridColumn[] { colSBModel, colSBGram, colSBTarih });
             gridViewSonBaskilar.FocusRectStyle = DevExpress.XtraGrid.Views.Grid.DrawFocusRectStyle.None;
@@ -260,18 +262,18 @@
             gridViewSonBaskilar.OptionsView.ShowIndicator = false;
             gridViewSonBaskilar.OptionsView.ShowVerticalLines = DevExpress.Utils.DefaultBoolean.False;
             gridViewSonBaskilar.CustomDrawEmptyForeground += gridViewSonBaskilar_CustomDrawEmptyForeground;
-            //
+            // 
             // colSBModel
-            //
+            // 
             colSBModel.Caption = "Model";
             colSBModel.FieldName = "Model";
             colSBModel.Name = "colSBModel";
             colSBModel.Visible = true;
             colSBModel.VisibleIndex = 0;
             colSBModel.Width = 150;
-            //
+            // 
             // colSBGram
-            //
+            // 
             colSBGram.Caption = "Gram";
             colSBGram.DisplayFormat.FormatString = "0.# g";
             colSBGram.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Numeric;
@@ -280,9 +282,9 @@
             colSBGram.Visible = true;
             colSBGram.VisibleIndex = 1;
             colSBGram.Width = 70;
-            //
+            // 
             // colSBTarih
-            //
+            // 
             colSBTarih.Caption = "Tarih";
             colSBTarih.DisplayFormat.FormatString = "dd.MM HH:mm";
             colSBTarih.DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
@@ -291,131 +293,139 @@
             colSBTarih.Visible = true;
             colSBTarih.VisibleIndex = 2;
             colSBTarih.Width = 90;
-            //
-            // tlpDetayButonlar  (2 x 2 düğme)
-            //
-            tlpDetayButonlar.BackColor = System.Drawing.Color.Transparent;
+            // 
+            // tlpDetayButonlar
+            // 
+            tlpDetayButonlar.BackColor = Color.Transparent;
             tlpDetayButonlar.ColumnCount = 2;
-            tlpDetayButonlar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            tlpDetayButonlar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            tlpDetayButonlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpDetayButonlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             tlpDetayButonlar.Controls.Add(btnDuzenle, 0, 0);
             tlpDetayButonlar.Controls.Add(btnYaziciDegistir, 1, 0);
             tlpDetayButonlar.Controls.Add(btnAyniEkle, 0, 1);
             tlpDetayButonlar.Controls.Add(btnSil, 1, 1);
-            tlpDetayButonlar.Dock = System.Windows.Forms.DockStyle.Bottom;
-            tlpDetayButonlar.Location = new System.Drawing.Point(16, 508);
+            tlpDetayButonlar.Dock = DockStyle.Bottom;
+            tlpDetayButonlar.Location = new Point(16, 484);
             tlpDetayButonlar.Name = "tlpDetayButonlar";
-            tlpDetayButonlar.Padding = new System.Windows.Forms.Padding(0, 8, 0, 0);
+            tlpDetayButonlar.Padding = new Padding(0, 8, 0, 0);
             tlpDetayButonlar.RowCount = 2;
-            tlpDetayButonlar.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            tlpDetayButonlar.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            tlpDetayButonlar.Size = new System.Drawing.Size(340, 90);
+            tlpDetayButonlar.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+            tlpDetayButonlar.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+            tlpDetayButonlar.Size = new Size(328, 90);
             tlpDetayButonlar.TabIndex = 3;
-            //
+            // 
             // btnDuzenle
-            //
-            btnDuzenle.Dock = System.Windows.Forms.DockStyle.Fill;
-            btnDuzenle.Margin = new System.Windows.Forms.Padding(0, 0, 4, 4);
+            // 
+            btnDuzenle.Dock = DockStyle.Fill;
+            btnDuzenle.Location = new Point(0, 8);
+            btnDuzenle.Margin = new Padding(0, 0, 4, 4);
             btnDuzenle.Name = "btnDuzenle";
+            btnDuzenle.Size = new Size(160, 37);
             btnDuzenle.TabIndex = 0;
             btnDuzenle.Text = "Düzenle";
             btnDuzenle.Click += btnDuzenle_Click;
-            //
+            // 
             // btnYaziciDegistir
-            //
-            btnYaziciDegistir.Dock = System.Windows.Forms.DockStyle.Fill;
-            btnYaziciDegistir.Margin = new System.Windows.Forms.Padding(4, 0, 0, 4);
+            // 
+            btnYaziciDegistir.Dock = DockStyle.Fill;
+            btnYaziciDegistir.Location = new Point(168, 8);
+            btnYaziciDegistir.Margin = new Padding(4, 0, 0, 4);
             btnYaziciDegistir.Name = "btnYaziciDegistir";
+            btnYaziciDegistir.Size = new Size(160, 37);
             btnYaziciDegistir.TabIndex = 1;
             btnYaziciDegistir.Text = "Yazıcıya Tak";
             btnYaziciDegistir.Click += btnYaziciDegistir_Click;
-            //
+            // 
             // btnAyniEkle
-            //
-            btnAyniEkle.Dock = System.Windows.Forms.DockStyle.Fill;
-            btnAyniEkle.Margin = new System.Windows.Forms.Padding(0, 4, 4, 0);
+            // 
+            btnAyniEkle.Dock = DockStyle.Fill;
+            btnAyniEkle.Location = new Point(0, 53);
+            btnAyniEkle.Margin = new Padding(0, 4, 4, 0);
             btnAyniEkle.Name = "btnAyniEkle";
+            btnAyniEkle.Size = new Size(160, 37);
             btnAyniEkle.TabIndex = 2;
             btnAyniEkle.Text = "Aynısından Ekle";
             btnAyniEkle.Click += btnAyniEkle_Click;
-            //
+            // 
             // btnSil
-            //
-            btnSil.Appearance.ForeColor = System.Drawing.Color.FromArgb(220, 38, 38);
+            // 
+            btnSil.Appearance.ForeColor = Color.FromArgb(220, 38, 38);
             btnSil.Appearance.Options.UseForeColor = true;
-            btnSil.Dock = System.Windows.Forms.DockStyle.Fill;
-            btnSil.Margin = new System.Windows.Forms.Padding(4, 4, 0, 0);
+            btnSil.Dock = DockStyle.Fill;
+            btnSil.Location = new Point(168, 53);
+            btnSil.Margin = new Padding(4, 4, 0, 0);
             btnSil.Name = "btnSil";
+            btnSil.Size = new Size(160, 37);
             btnSil.TabIndex = 3;
             btnSil.Text = "Sil";
             btnSil.Click += btnSil_Click;
-            //
+            // 
             // lblSonBaskilar
-            //
-            lblSonBaskilar.Appearance.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
+            // 
+            lblSonBaskilar.Appearance.Font = new Font("Segoe UI Semibold", 10F);
             lblSonBaskilar.Appearance.Options.UseFont = true;
             lblSonBaskilar.Appearance.Options.UseTextOptions = true;
             lblSonBaskilar.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Bottom;
             lblSonBaskilar.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
-            lblSonBaskilar.Dock = System.Windows.Forms.DockStyle.Top;
-            lblSonBaskilar.Location = new System.Drawing.Point(14, 372);
+            lblSonBaskilar.Dock = DockStyle.Top;
+            lblSonBaskilar.Location = new Point(16, 374);
             lblSonBaskilar.Name = "lblSonBaskilar";
-            lblSonBaskilar.Padding = new System.Windows.Forms.Padding(0, 0, 0, 6);
-            lblSonBaskilar.Size = new System.Drawing.Size(340, 34);
+            lblSonBaskilar.Padding = new Padding(0, 0, 0, 6);
+            lblSonBaskilar.Size = new Size(328, 34);
             lblSonBaskilar.TabIndex = 2;
             lblSonBaskilar.Text = "Son baskılar";
-            //
-            // pnlOnizlemeYeri  (MakaraOnizleme kartı Form1.cs içinde buraya eklenir)
-            //
-            pnlOnizlemeYeri.BackColor = System.Drawing.Color.Transparent;
-            pnlOnizlemeYeri.Dock = System.Windows.Forms.DockStyle.Top;
-            pnlOnizlemeYeri.Location = new System.Drawing.Point(14, 42);
+            // 
+            // pnlOnizlemeYeri
+            // 
+            pnlOnizlemeYeri.BackColor = Color.Transparent;
+            pnlOnizlemeYeri.Dock = DockStyle.Top;
+            pnlOnizlemeYeri.Location = new Point(16, 44);
             pnlOnizlemeYeri.Name = "pnlOnizlemeYeri";
-            pnlOnizlemeYeri.Size = new System.Drawing.Size(332, 330);
+            pnlOnizlemeYeri.Size = new Size(328, 330);
             pnlOnizlemeYeri.TabIndex = 1;
-            //
+            // 
             // lblDetayBaslik
-            //
-            lblDetayBaslik.Appearance.Font = new System.Drawing.Font("Segoe UI Semibold", 11F);
+            // 
+            lblDetayBaslik.Appearance.Font = new Font("Segoe UI Semibold", 11F);
             lblDetayBaslik.Appearance.Options.UseFont = true;
             lblDetayBaslik.Appearance.Options.UseTextOptions = true;
             lblDetayBaslik.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Top;
             lblDetayBaslik.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
-            lblDetayBaslik.Dock = System.Windows.Forms.DockStyle.Top;
-            lblDetayBaslik.Location = new System.Drawing.Point(14, 12);
+            lblDetayBaslik.Dock = DockStyle.Top;
+            lblDetayBaslik.Location = new Point(16, 14);
             lblDetayBaslik.Name = "lblDetayBaslik";
-            lblDetayBaslik.Size = new System.Drawing.Size(340, 30);
+            lblDetayBaslik.Size = new Size(328, 30);
             lblDetayBaslik.TabIndex = 0;
             lblDetayBaslik.Text = "Seçili makara";
-            //
+            // 
             // pnlListe
-            //
-            pnlListe.Appearance.BackColor = System.Drawing.Color.White;
-            pnlListe.Appearance.BorderColor = System.Drawing.Color.FromArgb(229, 231, 235);
+            // 
+            pnlListe.Appearance.BackColor = Color.White;
+            pnlListe.Appearance.BorderColor = Color.FromArgb(229, 231, 235);
             pnlListe.Appearance.Options.UseBackColor = true;
             pnlListe.Appearance.Options.UseBorderColor = true;
             pnlListe.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.Simple;
             pnlListe.Controls.Add(gridMakaralar);
             pnlListe.Controls.Add(pnlListeUst);
-            pnlListe.Dock = System.Windows.Forms.DockStyle.Fill;
-            pnlListe.Location = new System.Drawing.Point(16, 186);
+            pnlListe.Dock = DockStyle.Fill;
+            pnlListe.Location = new Point(16, 194);
             pnlListe.Name = "pnlListe";
-            pnlListe.Padding = new System.Windows.Forms.Padding(14, 10, 14, 14);
-            pnlListe.Size = new System.Drawing.Size(872, 594);
+            pnlListe.Padding = new Padding(14, 10, 14, 14);
+            pnlListe.Size = new Size(872, 590);
             pnlListe.TabIndex = 2;
-            //
+            // 
             // gridMakaralar
-            //
-            gridMakaralar.Dock = System.Windows.Forms.DockStyle.Fill;
-            gridMakaralar.Location = new System.Drawing.Point(0, 44);
+            // 
+            gridMakaralar.Dock = DockStyle.Fill;
+            gridMakaralar.Location = new Point(16, 56);
             gridMakaralar.MainView = gridViewMakaralar;
             gridMakaralar.Name = "gridMakaralar";
-            gridMakaralar.Size = new System.Drawing.Size(892, 554);
+            gridMakaralar.Size = new Size(840, 518);
             gridMakaralar.TabIndex = 1;
             gridMakaralar.ViewCollection.AddRange(new DevExpress.XtraGrid.Views.Base.BaseView[] { gridViewMakaralar });
-            //
+            // 
             // gridViewMakaralar
-            //
+            // 
             gridViewMakaralar.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
             gridViewMakaralar.Columns.AddRange(new DevExpress.XtraGrid.Columns.GridColumn[] { colRenk, colFilament, colRenkAdi, colKalan, colDoluluk, colDurum, colXMarka, colXMalzeme, colXCap, colXToplam, colXNot, colXEklenme });
             gridViewMakaralar.FocusRectStyle = DevExpress.XtraGrid.Views.Grid.DrawFocusRectStyle.None;
@@ -428,15 +438,15 @@
             gridViewMakaralar.OptionsView.ShowGroupPanel = false;
             gridViewMakaralar.OptionsView.ShowIndicator = false;
             gridViewMakaralar.OptionsView.ShowVerticalLines = DevExpress.Utils.DefaultBoolean.False;
-            gridViewMakaralar.CalcRowHeight += gridViewMakaralar_CalcRowHeight;
             gridViewMakaralar.CustomDrawCell += gridViewMakaralar_CustomDrawCell;
+            gridViewMakaralar.CalcRowHeight += gridViewMakaralar_CalcRowHeight;
             gridViewMakaralar.CustomDrawEmptyForeground += gridViewMakaralar_CustomDrawEmptyForeground;
             gridViewMakaralar.FocusedRowChanged += gridViewMakaralar_FocusedRowChanged;
             gridViewMakaralar.KeyDown += gridViewMakaralar_KeyDown;
             gridViewMakaralar.DoubleClick += gridViewMakaralar_DoubleClick;
-            //
-            // colRenk  (özel çizim: renk noktası)
-            //
+            // 
+            // colRenk
+            // 
             colRenk.FieldName = "ColorHex";
             colRenk.Name = "colRenk";
             colRenk.OptionsColumn.AllowSort = DevExpress.Utils.DefaultBoolean.False;
@@ -444,10 +454,10 @@
             colRenk.Visible = true;
             colRenk.VisibleIndex = 0;
             colRenk.Width = 44;
-            //
+            // 
             // colFilament
-            //
-            colFilament.AppearanceCell.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F);
+            // 
+            colFilament.AppearanceCell.Font = new Font("Segoe UI Semibold", 9.5F);
             colFilament.AppearanceCell.Options.UseFont = true;
             colFilament.Caption = "Filament";
             colFilament.FieldName = "DisplayName";
@@ -455,10 +465,10 @@
             colFilament.Visible = true;
             colFilament.VisibleIndex = 1;
             colFilament.Width = 230;
-            //
+            // 
             // colRenkAdi
-            //
-            colRenkAdi.AppearanceCell.ForeColor = System.Drawing.Color.FromArgb(107, 114, 128);
+            // 
+            colRenkAdi.AppearanceCell.ForeColor = Color.FromArgb(107, 114, 128);
             colRenkAdi.AppearanceCell.Options.UseForeColor = true;
             colRenkAdi.Caption = "Renk";
             colRenkAdi.FieldName = "ColorLabel";
@@ -466,9 +476,9 @@
             colRenkAdi.Visible = true;
             colRenkAdi.VisibleIndex = 2;
             colRenkAdi.Width = 120;
-            //
-            // colKalan  (özel çizim: 640 / 1000 g)
-            //
+            // 
+            // colKalan
+            // 
             colKalan.Caption = "Kalan";
             colKalan.FieldName = "RemainingWeight";
             colKalan.Name = "colKalan";
@@ -476,9 +486,9 @@
             colKalan.Visible = true;
             colKalan.VisibleIndex = 3;
             colKalan.Width = 130;
-            //
-            // colDoluluk  (özel çizim: çubuk + yüzde)
-            //
+            // 
+            // colDoluluk
+            // 
             colDoluluk.Caption = "Doluluk";
             colDoluluk.FieldName = "RemainingPercent";
             colDoluluk.Name = "colDoluluk";
@@ -486,9 +496,9 @@
             colDoluluk.Visible = true;
             colDoluluk.VisibleIndex = 4;
             colDoluluk.Width = 170;
-            //
-            // colDurum  (özel çizim: Yazıcıda / Az kaldı etiketleri)
-            //
+            // 
+            // colDurum
+            // 
             colDurum.Caption = "Durum";
             colDurum.FieldName = "IsLoaded";
             colDurum.Name = "colDurum";
@@ -496,111 +506,131 @@
             colDurum.Visible = true;
             colDurum.VisibleIndex = 5;
             colDurum.Width = 160;
-            //
-            // Excel'e aktarırken kullanılan gizli sütunlar
-            //
+            // 
+            // colXMarka
+            // 
             colXMarka.Caption = "Marka";
             colXMarka.FieldName = "Brand";
             colXMarka.Name = "colXMarka";
             colXMarka.OptionsColumn.ShowInCustomizationForm = false;
+            // 
+            // colXMalzeme
+            // 
             colXMalzeme.Caption = "Malzeme";
             colXMalzeme.FieldName = "Material";
             colXMalzeme.Name = "colXMalzeme";
             colXMalzeme.OptionsColumn.ShowInCustomizationForm = false;
+            // 
+            // colXCap
+            // 
             colXCap.Caption = "Çap (mm)";
             colXCap.FieldName = "Diameter";
             colXCap.Name = "colXCap";
             colXCap.OptionsColumn.ShowInCustomizationForm = false;
+            // 
+            // colXToplam
+            // 
             colXToplam.Caption = "Toplam Net (g)";
             colXToplam.FieldName = "InitialWeight";
             colXToplam.Name = "colXToplam";
             colXToplam.OptionsColumn.ShowInCustomizationForm = false;
+            // 
+            // colXNot
+            // 
             colXNot.Caption = "Not";
             colXNot.FieldName = "Note";
             colXNot.Name = "colXNot";
             colXNot.OptionsColumn.ShowInCustomizationForm = false;
+            // 
+            // colXEklenme
+            // 
             colXEklenme.Caption = "Eklenme";
             colXEklenme.DisplayFormat.FormatString = "dd.MM.yyyy HH:mm";
             colXEklenme.DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
             colXEklenme.FieldName = "CreatedAt";
             colXEklenme.Name = "colXEklenme";
             colXEklenme.OptionsColumn.ShowInCustomizationForm = false;
-            //
-            // pnlListeUst  ("Makaralar" başlığı + malzeme süzgeci + arama)
-            //
-            pnlListeUst.Appearance.BackColor = System.Drawing.Color.White;
+            // 
+            // pnlListeUst
+            // 
+            pnlListeUst.Appearance.BackColor = Color.White;
             pnlListeUst.Appearance.Options.UseBackColor = true;
             pnlListeUst.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
             pnlListeUst.Controls.Add(flpListeAraclari);
             pnlListeUst.Controls.Add(lblListe);
-            pnlListeUst.Dock = System.Windows.Forms.DockStyle.Top;
-            pnlListeUst.Location = new System.Drawing.Point(0, 0);
+            pnlListeUst.Dock = DockStyle.Top;
+            pnlListeUst.Location = new Point(16, 12);
             pnlListeUst.Name = "pnlListeUst";
-            pnlListeUst.Size = new System.Drawing.Size(844, 44);
+            pnlListeUst.Size = new Size(840, 44);
             pnlListeUst.TabIndex = 0;
-            //
+            // 
             // flpListeAraclari
-            //
+            // 
             flpListeAraclari.AutoSize = true;
-            flpListeAraclari.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            flpListeAraclari.BackColor = System.Drawing.Color.Transparent;
+            flpListeAraclari.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            flpListeAraclari.BackColor = Color.Transparent;
             flpListeAraclari.Controls.Add(searchMakara);
             flpListeAraclari.Controls.Add(cmbMalzemeFiltre);
-            flpListeAraclari.Dock = System.Windows.Forms.DockStyle.Right;
-            flpListeAraclari.FlowDirection = System.Windows.Forms.FlowDirection.RightToLeft;
-            flpListeAraclari.Location = new System.Drawing.Point(476, 0);
+            flpListeAraclari.Dock = DockStyle.Right;
+            flpListeAraclari.FlowDirection = FlowDirection.RightToLeft;
+            flpListeAraclari.Location = new Point(414, 0);
             flpListeAraclari.Name = "flpListeAraclari";
-            flpListeAraclari.Size = new System.Drawing.Size(416, 44);
+            flpListeAraclari.Size = new Size(426, 44);
             flpListeAraclari.TabIndex = 1;
             flpListeAraclari.WrapContents = false;
-            //
+            // 
             // searchMakara
-            //
+            // 
             searchMakara.Client = gridMakaralar;
-            searchMakara.Margin = new System.Windows.Forms.Padding(8, 6, 0, 0);
+            searchMakara.Location = new Point(186, 6);
+            searchMakara.Margin = new Padding(8, 6, 0, 0);
             searchMakara.Name = "searchMakara";
+            searchMakara.Properties.Client = gridMakaralar;
             searchMakara.Properties.NullValuePrompt = "Makara ara (marka, malzeme, renk)";
-            searchMakara.Size = new System.Drawing.Size(240, 28);
+            searchMakara.Properties.ShowClearButton = false;
+            searchMakara.Properties.ShowSearchButton = false;
+            searchMakara.Size = new Size(240, 20);
             searchMakara.TabIndex = 1;
-            //
+            // 
             // cmbMalzemeFiltre
-            //
-            cmbMalzemeFiltre.Margin = new System.Windows.Forms.Padding(8, 6, 0, 0);
+            // 
+            cmbMalzemeFiltre.Location = new Point(8, 6);
+            cmbMalzemeFiltre.Margin = new Padding(8, 6, 0, 0);
             cmbMalzemeFiltre.Name = "cmbMalzemeFiltre";
             cmbMalzemeFiltre.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
-            cmbMalzemeFiltre.Size = new System.Drawing.Size(170, 28);
+            cmbMalzemeFiltre.Size = new Size(170, 20);
             cmbMalzemeFiltre.TabIndex = 0;
             cmbMalzemeFiltre.SelectedIndexChanged += cmbMalzemeFiltre_SelectedIndexChanged;
-            //
+            // 
             // lblListe
-            //
-            lblListe.Appearance.Font = new System.Drawing.Font("Segoe UI Semibold", 11F);
+            // 
+            lblListe.Appearance.Font = new Font("Segoe UI Semibold", 11F);
             lblListe.Appearance.Options.UseFont = true;
-            lblListe.Location = new System.Drawing.Point(0, 10);
+            lblListe.Location = new Point(0, 10);
             lblListe.Name = "lblListe";
+            lblListe.Size = new Size(70, 20);
             lblListe.TabIndex = 0;
             lblListe.Text = "Makaralar";
-            //
+            // 
             // Form1
-            //
-            AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
-            AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
-            ClientSize = new System.Drawing.Size(1280, 800);
+            // 
+            AutoScaleDimensions = new SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+            ClientSize = new Size(1280, 800);
             Controls.Add(pnlListe);
             Controls.Add(pnlDetay);
             Controls.Add(tlpOzet);
             Controls.Add(pnlBaslik);
-            MinimumSize = new System.Drawing.Size(1100, 700);
+            MinimumSize = new Size(1100, 700);
             Name = "Form1";
-            Padding = new System.Windows.Forms.Padding(16);
-            StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            Padding = new Padding(16);
+            StartPosition = FormStartPosition.CenterScreen;
             Text = "Filament Deposu";
             Load += Form1_Load;
             ((System.ComponentModel.ISupportInitialize)pnlBaslik).EndInit();
             pnlBaslik.ResumeLayout(false);
             pnlBaslik.PerformLayout();
             flpAksiyonlar.ResumeLayout(false);
-            tlpOzet.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)pnlDetay).EndInit();
             pnlDetay.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)pnlDetayKart).EndInit();

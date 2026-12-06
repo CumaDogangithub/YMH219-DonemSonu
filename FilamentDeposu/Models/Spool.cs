@@ -18,7 +18,8 @@ namespace FilamentDeposu.Models
         public double InitialWeight { get; set; } = 1000;      // Toplam net ağırlık (g)
         public double RemainingWeight { get; set; } = 1000;    // Mevcut (kalan) net ağırlık (g)
         public string Note { get; set; } = string.Empty;       // En fazla 50 karakter
-        public bool IsLoaded { get; set; }                     // Şu an yazıcıda takılı mı (harici makara)
+        public bool IsLoaded { get; set; }                     // Şu an yazıcıda mı (Slot boş değilse true)
+        public string Slot { get; set; } = string.Empty;       // "" rafta, "EXT" harici makara, "A1"…"D4" AMS yuvası
         public bool IsActive { get; set; } = true;             // Silinen makarayı gizlemek için
         public DateTime CreatedAt { get; set; } = DateTime.Now;
 
@@ -41,6 +42,10 @@ namespace FilamentDeposu.Models
 
         [NotMapped]
         public bool AzKaldi => RemainingWeight < AzKalanSiniriGram;
+
+        /// <summary>"Rafta", "Harici" ya da "AMS A2".</summary>
+        [NotMapped]
+        public string KonumKisa => YaziciKonumu.KisaAd(Slot);
 
         [NotMapped]
         public double RemainingPercent => InitialWeight > 0

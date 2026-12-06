@@ -36,6 +36,11 @@ namespace FilamentDeposu.Services
             SutunEkle(db, sutunlar, "Diameter", "REAL NOT NULL DEFAULT 1.75");
             SutunEkle(db, sutunlar, "Note", "TEXT NOT NULL DEFAULT ''");
             SutunEkle(db, sutunlar, "IsLoaded", "INTEGER NOT NULL DEFAULT 0");
+            bool konumYeniEklendi = SutunEkle(db, sutunlar, "Slot", "TEXT NOT NULL DEFAULT ''");
+
+            // Konum sütunundan önce "yazıcıda" işaretli makaralar harici makaradaydı.
+            if (konumYeniEklendi)
+                db.Database.ExecuteSqlRaw("UPDATE \"Spools\" SET \"Slot\" = 'EXT' WHERE \"IsLoaded\" = 1");
 
             // Kullanıcının eklediği marka/malzemeler için tablo (eski veritabanında yoksa oluşturulur).
             db.Database.ExecuteSqlRaw(
@@ -115,10 +120,14 @@ namespace FilamentDeposu.Services
             if (ruloSayisi < 1 || ruloSayisi > EnFazlaRulo)
                 throw new ArgumentException($"Rulo sayısı 1 ile {EnFazlaRulo} arasında olmalı.");
 
+            // Bir konuma (AMS yuvası / harici) yalnızca ilk rulo yerleşir, diğerleri rafa gider.
+            string konum = YaziciKonumu.Duzenle(sablon.Slot);
+
             var eklenenler = new List<Spool>();
             using var db = new AppDbContext();
             for (int i = 0; i < ruloSayisi; i++)
             {
+                string buKonum = i == 0 ? konum : YaziciKonumu.Raf;
                 var makara = new Spool
                 {
                     Brand = sablon.Brand.Trim(),
@@ -129,13 +138,15 @@ namespace FilamentDeposu.Services
                     InitialWeight = sablon.InitialWeight,
                     RemainingWeight = sablon.RemainingWeight,
                     Note = sablon.Note.Trim(),
-                    IsLoaded = sablon.IsLoaded,
+                    Slot = buKonum,
+                    IsLoaded = buKonum != YaziciKonumu.Raf,
                     IsActive = true,
                     CreatedAt = DateTime.Now
                 };
                 db.Spools.Add(makara);
                 eklenenler.Add(makara);
             }
+            YuvayiBosalt(db, konum, haricId: 0);
             db.SaveChanges();
             return eklenenler;
         }
@@ -157,18 +168,60 @@ namespace FilamentDeposu.Services
             kayit.InitialWeight = makara.InitialWeight;
             kayit.RemainingWeight = makara.RemainingWeight;
             kayit.Note = makara.Note.Trim();
-            kayit.IsLoaded = makara.IsLoaded;
+            kayit.Slot = YaziciKonumu.Duzenle(makara.Slot);
+            kayit.IsLoaded = kayit.Slot != YaziciKonumu.Raf;
+            YuvayiBosalt(db, kayit.Slot, haricId: kayit.Id);
             db.SaveChanges();
         }
 
-        /// <summary>Makarayı yazıcıya takılı / rafta olarak işaretler.</summary>
-        public void YaziciDurumunuDegistir(int makaraId, bool yazicida)
+        /// <summary>
+        /// Makaranın konumunu değiştirir (rafta / harici / AMS yuvası).
+        /// AMS yuvasında başka makara varsa o makara rafa alınır; adı geri döndürülür.
+        /// </summary>
+        public string? KonumDegistir(int makaraId, string konum)
         {
+            konum = YaziciKonumu.Duzenle(konum);
+            if (!YaziciKonumu.GecerliMi(konum))
+                throw new ArgumentException("Geçersiz konum: " + konum);
+
             using var db = new AppDbContext();
             Spool kayit = db.Spools.Find(makaraId)
                 ?? throw new InvalidOperationException($"#{makaraId} numaralı makara veritabanında bulunamadı.");
-            kayit.IsLoaded = yazicida;
+            kayit.Slot = konum;
+            kayit.IsLoaded = konum != YaziciKonumu.Raf;
+            List<string> rafaAlinanlar = YuvayiBosalt(db, konum, haricId: kayit.Id);
             db.SaveChanges();
+            return rafaAlinanlar.FirstOrDefault();
+        }
+
+        /// <summary>Dolu AMS yuvaları: yuva → o yuvadaki makara.</summary>
+        public Dictionary<string, Spool> AmsDolulugu()
+        {
+            using var db = new AppDbContext();
+            return db.Spools.AsNoTracking()
+                .Where(s => s.IsActive && s.Slot != "" && s.Slot != YaziciKonumu.Harici)
+                .ToList()
+                .GroupBy(s => s.Slot)
+                .ToDictionary(g => g.Key, g => g.First());
+        }
+
+        /// <summary>
+        /// Bir AMS yuvasına yalnızca bir makara takılabilir: aynı yuvadaki diğer makaraları rafa alır.
+        /// (Harici makara tutucusunda sınır yok; çift nozullu yazıcılarda iki harici makara olabilir.)
+        /// </summary>
+        private static List<string> YuvayiBosalt(AppDbContext db, string konum, int haricId)
+        {
+            var rafaAlinanlar = new List<string>();
+            if (!YaziciKonumu.AmsMi(konum))
+                return rafaAlinanlar;
+
+            foreach (Spool diger in db.Spools.Where(s => s.Slot == konum && s.Id != haricId && s.IsActive))
+            {
+                diger.Slot = YaziciKonumu.Raf;
+                diger.IsLoaded = false;
+                rafaAlinanlar.Add($"{diger.DisplayName} ({diger.ColorLabel})");
+            }
+            return rafaAlinanlar;
         }
 
         /// <summary>
@@ -187,6 +240,7 @@ namespace FilamentDeposu.Services
             {
                 kayit.IsActive = false;
                 kayit.IsLoaded = false;
+                kayit.Slot = YaziciKonumu.Raf;
             }
             db.SaveChanges();
             return kayitlar.Count;
@@ -216,8 +270,13 @@ namespace FilamentDeposu.Services
             return null;
         }
 
-        public static string? DogrulamaHatasi(Spool m) =>
-            DogrulamaHatasi(m.Brand, m.Material, m.ColorHex, m.InitialWeight, m.RemainingWeight, m.Note);
+        public static string? DogrulamaHatasi(Spool m)
+        {
+            string? hata = DogrulamaHatasi(m.Brand, m.Material, m.ColorHex, m.InitialWeight, m.RemainingWeight, m.Note);
+            if (hata == null && !YaziciKonumu.GecerliMi(m.Slot))
+                hata = "Konum geçersiz.";
+            return hata;
+        }
 
         private static void DogrulaVeyaHataFirlat(Spool makara)
         {

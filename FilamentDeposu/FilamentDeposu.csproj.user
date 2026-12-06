@@ -10,6 +10,9 @@
     <Compile Update="Forms\FilamentEkleForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Update="Forms\HexRenkSecici.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Update="Forms\MakaraOnizleme.cs">
       <SubType>Component</SubType>
     </Compile>

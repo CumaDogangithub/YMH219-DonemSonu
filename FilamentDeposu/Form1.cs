@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using DevExpress.Utils.Drawing;
+using DevExpress.Utils.Menu;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
@@ -27,6 +28,9 @@ namespace FilamentDeposu
         private readonly OzetKarti kartAzKalan = new() { Baslik = "Az kalan", Simge = Tema.SimgeUyari };
         private readonly OzetKarti kartYazicida = new() { Baslik = "Yazıcıda", Simge = Tema.SimgeYazici };
         private readonly MakaraOnizleme onizleme = new() { Cerceve = false };
+
+        // Excel'e aktarırken "Konum" sütunu (ekranda gizli; Designer'a dokunmamak için kodla eklenir).
+        private readonly GridColumn colXKonum = new() { Caption = "Konum", FieldName = "KonumKisa", Name = "colXKonum" };
 
         private readonly SpoolService _makaraServisi = new();
         private readonly BaskiService _baskiServisi = new();
@@ -56,6 +60,9 @@ namespace FilamentDeposu
 
             onizleme.Dock = DockStyle.Fill;
             pnlOnizlemeYeri.Controls.Add(onizleme);
+
+            colXKonum.OptionsColumn.ShowInCustomizationForm = false;
+            gridViewMakaralar.Columns.Add(colXKonum);
         }
 
         private void GorunumuAyarla()
@@ -145,7 +152,7 @@ namespace FilamentDeposu
             kartAzKalan.Uyari = azKalan > 0;
 
             kartYazicida.Deger = yazicida.ToString();
-            kartYazicida.Aciklama = "takılı makara";
+            kartYazicida.Aciklama = "AMS + harici makara";
 
             kartMakaralar.Secili = _suzgec == ListeSuzgeci.Tumu;
             kartAzKalan.Secili = _suzgec == ListeSuzgeci.AzKalan;
@@ -275,7 +282,7 @@ namespace FilamentDeposu
             btnYaziciDegistir.Enabled = secimVar;
             btnAyniEkle.Enabled = secimVar;
             btnSil.Enabled = secimVar;
-            btnYaziciDegistir.Text = makara?.IsLoaded == true ? "Yazıcıdan Çıkar" : "Yazıcıya Tak";
+            btnYaziciDegistir.Text = makara == null ? "Konum" : "Konum: " + makara.KonumKisa;
 
             try
             {
@@ -301,19 +308,67 @@ namespace FilamentDeposu
                 YeniMakaraEkle(makara);
         }
 
+        /// <summary>"Konum" düğmesi: Rafta / Harici makara / AMS A–D yuvalarını menü olarak açar.</summary>
         private void btnYaziciDegistir_Click(object sender, EventArgs e)
         {
             if (SeciliMakara() is not Spool makara)
                 return;
 
+            Dictionary<string, Spool> dolu;
             try
             {
-                _makaraServisi.YaziciDurumunuDegistir(makara.Id, !makara.IsLoaded);
-                MakaralariYukle(makara.Id);
+                dolu = _makaraServisi.AmsDolulugu();
             }
             catch (Exception ex)
             {
-                HataGoster("Makaranın durumu değiştirilemedi", ex);
+                HataGoster("AMS yuvaları okunamadı", ex);
+                return;
+            }
+
+            string mevcut = YaziciKonumu.Duzenle(makara.Slot);
+            var menu = new DXPopupMenu();
+            menu.Items.Add(KonumMenusu(makara, YaziciKonumu.Raf, "Rafta", mevcut));
+            menu.Items.Add(KonumMenusu(makara, YaziciKonumu.Harici, "Harici makara", mevcut));
+
+            bool ilk = true;
+            foreach (char unite in YaziciKonumu.AmsUniteleri)
+            {
+                var altMenu = new DXSubMenuItem($"AMS {unite}") { BeginGroup = ilk };
+                ilk = false;
+                for (int yuva = 1; yuva <= YaziciKonumu.UniteBasinaYuva; yuva++)
+                {
+                    string kod = $"{unite}{yuva}";
+                    string aciklama = kod + "  ·  boş";
+                    if (dolu.TryGetValue(kod, out Spool? icindeki))
+                        aciklama = icindeki.Id == makara.Id ? kod + "  ·  bu makara" : $"{kod}  ·  {icindeki.DisplayName} ({icindeki.ColorLabel})";
+                    altMenu.Items.Add(KonumMenusu(makara, kod, aciklama, mevcut));
+                }
+                menu.Items.Add(altMenu);
+            }
+
+            menu.ShowPopup(btnYaziciDegistir, new Point(0, btnYaziciDegistir.Height));
+        }
+
+        private DXMenuCheckItem KonumMenusu(Spool makara, string konum, string yazi, string mevcut)
+        {
+            var oge = new DXMenuCheckItem(yazi, konum == mevcut);
+            oge.Click += (_, _) => KonumDegistir(makara, konum);
+            return oge;
+        }
+
+        private void KonumDegistir(Spool makara, string konum)
+        {
+            try
+            {
+                string? rafaAlinan = _makaraServisi.KonumDegistir(makara.Id, konum);
+                MakaralariYukle(makara.Id);
+                if (rafaAlinan != null)
+                    XtraMessageBox.Show(this, $"{YaziciKonumu.KisaAd(konum)} yuvasındaki {rafaAlinan} rafa alındı.",
+                        "Konum değişti", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                HataGoster("Makaranın konumu değiştirilemedi", ex);
             }
         }
 
@@ -459,7 +514,7 @@ namespace FilamentDeposu
             {
                 int x = b.X + S(4);
                 if (m.IsLoaded)
-                    x = EtiketCiz(e.Cache, "Yazıcıda", Tema.VurguKoyu, Tema.VurguAcik, x, b) + S(6);
+                    x = EtiketCiz(e.Cache, m.KonumKisa, Tema.VurguKoyu, Tema.VurguAcik, x, b) + S(6);
                 if (m.AzKaldi)
                     x = EtiketCiz(e.Cache, "Az kaldı", Tema.Uyari, Tema.UyariAcik, x, b) + S(6);
                 if (!m.IsLoaded && !m.AzKaldi)
@@ -492,7 +547,7 @@ namespace FilamentDeposu
                 : _suzgec switch
                 {
                     ListeSuzgeci.AzKalan => "Az kalan makara yok.",
-                    ListeSuzgeci.Yazicida => "Yazıcıda takılı makara yok. Bir makarayı seçip \"Yazıcıya Tak\"a bas.",
+                    ListeSuzgeci.Yazicida => "Yazıcıda makara yok. Bir makarayı seçip \"Konum\" düğmesinden AMS yuvası ya da harici makara seç.",
                     _ => "Bu süzgece uyan makara yok."
                 };
             e.Cache.DrawString(mesaj, Tema.Normal, Tema.GriYazi, e.Bounds, Tema.Ortali);
@@ -529,7 +584,7 @@ namespace FilamentDeposu
             {
                 (colXMarka, "Marka"), (colXMalzeme, "Malzeme"), (colRenkAdi, "Renk"), (colRenk, "Renk Kodu"),
                 (colXCap, "Çap (mm)"), (colXToplam, "Toplam Net (g)"), (colKalan, "Mevcut Net (g)"),
-                (colDoluluk, "Kalan %"), (colDurum, "Yazıcıda"), (colXNot, "Not"), (colXEklenme, "Eklenme")
+                (colDoluluk, "Kalan %"), (colXKonum, "Konum"), (colXNot, "Not"), (colXEklenme, "Eklenme")
             };
 
             try

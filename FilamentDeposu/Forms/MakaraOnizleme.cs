@@ -86,7 +86,7 @@ namespace FilamentDeposu.Forms
             if (m.AzKaldi)
                 etiketSag = EtiketCiz(g, "Az kaldı", Tema.Uyari, etiketSag, serit.Y + S(8)) - S(6);
             if (m.IsLoaded)
-                EtiketCiz(g, "Yazıcıda", Tema.VurguKoyu, etiketSag, serit.Y + S(8));
+                EtiketCiz(g, m.KonumKisa, Tema.VurguKoyu, etiketSag, serit.Y + S(8));
 
             // 2) Ad ve alt bilgi
             int y = serit.Bottom + S(12);

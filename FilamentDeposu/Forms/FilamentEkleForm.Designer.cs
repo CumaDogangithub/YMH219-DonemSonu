@@ -41,11 +41,10 @@
             lblMalzeme = new DevExpress.XtraEditors.LabelControl();
             cmbMalzeme = new DevExpress.XtraEditors.ComboBoxEdit();
             lblRenk = new DevExpress.XtraEditors.LabelControl();
-            clrRenk = new DevExpress.XtraEditors.ColorPickEdit();
+            popRenk = new DevExpress.XtraEditors.PopupContainerEdit();
+            popRenkPaneli = new DevExpress.XtraEditors.PopupContainerControl();
             lblRenkAdi = new DevExpress.XtraEditors.LabelControl();
             txtRenkAdi = new DevExpress.XtraEditors.TextEdit();
-            lblSikRenkler = new DevExpress.XtraEditors.LabelControl();
-            flpSikRenkler = new System.Windows.Forms.FlowLayoutPanel();
             lblToplam = new DevExpress.XtraEditors.LabelControl();
             spnToplam = new DevExpress.XtraEditors.SpinEdit();
             flpBoyutlar = new System.Windows.Forms.FlowLayoutPanel();
@@ -56,8 +55,11 @@
             lblKalan = new DevExpress.XtraEditors.LabelControl();
             spnKalan = new DevExpress.XtraEditors.SpinEdit();
             trkKalan = new DevExpress.XtraEditors.TrackBarControl();
-            lblDurum = new DevExpress.XtraEditors.LabelControl();
-            tglYazicida = new DevExpress.XtraEditors.ToggleSwitch();
+            lblKonum = new DevExpress.XtraEditors.LabelControl();
+            btnKonumRaf = new DevExpress.XtraEditors.CheckButton();
+            btnKonumHarici = new DevExpress.XtraEditors.CheckButton();
+            btnKonumAms = new DevExpress.XtraEditors.CheckButton();
+            cmbAmsYuvasi = new DevExpress.XtraEditors.ImageComboBoxEdit();
             lblAdet = new DevExpress.XtraEditors.LabelControl();
             spnAdet = new DevExpress.XtraEditors.SpinEdit();
             lblNot = new DevExpress.XtraEditors.LabelControl();
@@ -70,14 +72,15 @@
             pnlFormKart.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)cmbMarka.Properties).BeginInit();
             ((System.ComponentModel.ISupportInitialize)cmbMalzeme.Properties).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)clrRenk.Properties).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)popRenk.Properties).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)popRenkPaneli).BeginInit();
             ((System.ComponentModel.ISupportInitialize)txtRenkAdi.Properties).BeginInit();
             ((System.ComponentModel.ISupportInitialize)spnToplam.Properties).BeginInit();
             flpBoyutlar.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)spnKalan.Properties).BeginInit();
             ((System.ComponentModel.ISupportInitialize)trkKalan).BeginInit();
             ((System.ComponentModel.ISupportInitialize)trkKalan.Properties).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)tglYazicida.Properties).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)cmbAmsYuvasi.Properties).BeginInit();
             ((System.ComponentModel.ISupportInitialize)spnAdet.Properties).BeginInit();
             ((System.ComponentModel.ISupportInitialize)txtNot.Properties).BeginInit();
             SuspendLayout();
@@ -116,11 +119,9 @@
             pnlFormKart.Controls.Add(cmbMalzeme);
             pnlFormKart.Controls.Add(lblBolumRenk);
             pnlFormKart.Controls.Add(lblRenk);
-            pnlFormKart.Controls.Add(clrRenk);
+            pnlFormKart.Controls.Add(popRenk);
             pnlFormKart.Controls.Add(lblRenkAdi);
             pnlFormKart.Controls.Add(txtRenkAdi);
-            pnlFormKart.Controls.Add(lblSikRenkler);
-            pnlFormKart.Controls.Add(flpSikRenkler);
             pnlFormKart.Controls.Add(lblBolumAgirlik);
             pnlFormKart.Controls.Add(lblToplam);
             pnlFormKart.Controls.Add(spnToplam);
@@ -129,15 +130,18 @@
             pnlFormKart.Controls.Add(spnKalan);
             pnlFormKart.Controls.Add(trkKalan);
             pnlFormKart.Controls.Add(lblBolumDiger);
-            pnlFormKart.Controls.Add(lblDurum);
-            pnlFormKart.Controls.Add(tglYazicida);
+            pnlFormKart.Controls.Add(lblKonum);
+            pnlFormKart.Controls.Add(btnKonumRaf);
+            pnlFormKart.Controls.Add(btnKonumHarici);
+            pnlFormKart.Controls.Add(btnKonumAms);
+            pnlFormKart.Controls.Add(cmbAmsYuvasi);
             pnlFormKart.Controls.Add(lblAdet);
             pnlFormKart.Controls.Add(spnAdet);
             pnlFormKart.Controls.Add(lblNot);
             pnlFormKart.Controls.Add(txtNot);
             pnlFormKart.Location = new System.Drawing.Point(20, 80);
             pnlFormKart.Name = "pnlFormKart";
-            pnlFormKart.Size = new System.Drawing.Size(468, 504);
+            pnlFormKart.Size = new System.Drawing.Size(468, 478);
             pnlFormKart.TabIndex = 2;
             //
             // lblBolumFilament
@@ -168,7 +172,7 @@
             lblBolumAgirlik.Appearance.ForeColor = System.Drawing.Color.FromArgb(234, 88, 12);
             lblBolumAgirlik.Appearance.Options.UseFont = true;
             lblBolumAgirlik.Appearance.Options.UseForeColor = true;
-            lblBolumAgirlik.Location = new System.Drawing.Point(16, 220);
+            lblBolumAgirlik.Location = new System.Drawing.Point(16, 190);
             lblBolumAgirlik.Name = "lblBolumAgirlik";
             lblBolumAgirlik.TabIndex = 32;
             lblBolumAgirlik.Text = "AĞIRLIK";
@@ -179,10 +183,10 @@
             lblBolumDiger.Appearance.ForeColor = System.Drawing.Color.FromArgb(234, 88, 12);
             lblBolumDiger.Appearance.Options.UseFont = true;
             lblBolumDiger.Appearance.Options.UseForeColor = true;
-            lblBolumDiger.Location = new System.Drawing.Point(16, 362);
+            lblBolumDiger.Location = new System.Drawing.Point(16, 334);
             lblBolumDiger.Name = "lblBolumDiger";
             lblBolumDiger.TabIndex = 33;
-            lblBolumDiger.Text = "DİĞER";
+            lblBolumDiger.Text = "KONUM VE NOT";
             //
             // lblMarka
             //
@@ -228,16 +232,77 @@
             lblRenk.TabIndex = 6;
             lblRenk.Text = "Renk";
             //
-            // clrRenk
+            // popRenk  (tıklayınca hex renk seçici açılır)
             //
-            clrRenk.Location = new System.Drawing.Point(16, 142);
-            clrRenk.Name = "clrRenk";
-            clrRenk.Properties.NullValuePrompt = "Renk seç";
-            clrRenk.Properties.ShowAutomaticButton = false;
-            clrRenk.Size = new System.Drawing.Size(210, 28);
-            clrRenk.TabIndex = 7;
-            clrRenk.EditValueChanged += clrRenk_EditValueChanged;
-            clrRenk.CustomDisplayText += clrRenk_CustomDisplayText;
+            popRenk.Location = new System.Drawing.Point(16, 142);
+            popRenk.Name = "popRenk";
+            popRenk.Properties.CloseOnOuterMouseClick = true;
+            popRenk.Properties.NullValuePrompt = "Renk seç";
+            popRenk.Properties.PopupControl = popRenkPaneli;
+            popRenk.Properties.ShowPopupCloseButton = false;
+            popRenk.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
+            popRenk.Size = new System.Drawing.Size(210, 28);
+            popRenk.TabIndex = 7;
+            popRenk.QueryPopUp += popRenk_QueryPopUp;
+            popRenk.QueryDisplayText += popRenk_QueryDisplayText;
+            popRenk.QueryResultValue += popRenk_QueryResultValue;
+            //
+            // popRenkPaneli  (HexRenkSecici kodla buraya eklenir; çalışırken yalnız açılır pencerede görünür)
+            //
+            popRenkPaneli.Location = new System.Drawing.Point(508, 104);
+            popRenkPaneli.Name = "popRenkPaneli";
+            popRenkPaneli.Size = new System.Drawing.Size(300, 372);
+            popRenkPaneli.TabIndex = 40;
+            //
+            // lblKonum
+            //
+            lblKonum.Location = new System.Drawing.Point(16, 358);
+            lblKonum.Name = "lblKonum";
+            lblKonum.TabIndex = 20;
+            lblKonum.Text = "Makara nerede?";
+            //
+            // btnKonumRaf
+            //
+            btnKonumRaf.Checked = true;
+            btnKonumRaf.GroupIndex = 1;
+            btnKonumRaf.Location = new System.Drawing.Point(16, 376);
+            btnKonumRaf.Name = "btnKonumRaf";
+            btnKonumRaf.Size = new System.Drawing.Size(76, 28);
+            btnKonumRaf.TabIndex = 21;
+            btnKonumRaf.Text = "Rafta";
+            btnKonumRaf.CheckedChanged += konum_CheckedChanged;
+            //
+            // btnKonumHarici
+            //
+            btnKonumHarici.GroupIndex = 1;
+            btnKonumHarici.Location = new System.Drawing.Point(96, 376);
+            btnKonumHarici.Name = "btnKonumHarici";
+            btnKonumHarici.Size = new System.Drawing.Size(76, 28);
+            btnKonumHarici.TabIndex = 22;
+            btnKonumHarici.Text = "Harici";
+            btnKonumHarici.ToolTip = "Yazıcının harici makara tutucusunda";
+            btnKonumHarici.CheckedChanged += konum_CheckedChanged;
+            //
+            // btnKonumAms
+            //
+            btnKonumAms.GroupIndex = 1;
+            btnKonumAms.Location = new System.Drawing.Point(176, 376);
+            btnKonumAms.Name = "btnKonumAms";
+            btnKonumAms.Size = new System.Drawing.Size(76, 28);
+            btnKonumAms.TabIndex = 23;
+            btnKonumAms.Text = "AMS";
+            btnKonumAms.ToolTip = "AMS ünitesindeki bir yuvada";
+            btnKonumAms.CheckedChanged += konum_CheckedChanged;
+            //
+            // cmbAmsYuvasi
+            //
+            cmbAmsYuvasi.Enabled = false;
+            cmbAmsYuvasi.Location = new System.Drawing.Point(262, 376);
+            cmbAmsYuvasi.Name = "cmbAmsYuvasi";
+            cmbAmsYuvasi.Properties.NullValuePrompt = "AMS yuvası seç";
+            cmbAmsYuvasi.Size = new System.Drawing.Size(190, 28);
+            cmbAmsYuvasi.TabIndex = 24;
+            cmbAmsYuvasi.EditValueChanged += alan_DegerDegisti;
             //
             // lblRenkAdi
             //
@@ -256,29 +321,9 @@
             txtRenkAdi.TabIndex = 9;
             txtRenkAdi.EditValueChanged += alan_DegerDegisti;
             //
-            // lblSikRenkler
-            //
-            lblSikRenkler.Appearance.Font = new System.Drawing.Font("Segoe UI", 8F);
-            lblSikRenkler.Appearance.ForeColor = System.Drawing.Color.FromArgb(107, 114, 128);
-            lblSikRenkler.Appearance.Options.UseFont = true;
-            lblSikRenkler.Appearance.Options.UseForeColor = true;
-            lblSikRenkler.Location = new System.Drawing.Point(16, 184);
-            lblSikRenkler.Name = "lblSikRenkler";
-            lblSikRenkler.TabIndex = 10;
-            lblSikRenkler.Text = "Sık kullanılanlar";
-            //
-            // flpSikRenkler  (renk noktaları kodda eklenir)
-            //
-            flpSikRenkler.BackColor = System.Drawing.Color.Transparent;
-            flpSikRenkler.Location = new System.Drawing.Point(118, 178);
-            flpSikRenkler.Name = "flpSikRenkler";
-            flpSikRenkler.Size = new System.Drawing.Size(334, 26);
-            flpSikRenkler.TabIndex = 11;
-            flpSikRenkler.WrapContents = false;
-            //
             // lblToplam
             //
-            lblToplam.Location = new System.Drawing.Point(16, 244);
+            lblToplam.Location = new System.Drawing.Point(16, 214);
             lblToplam.Name = "lblToplam";
             lblToplam.TabIndex = 12;
             lblToplam.Text = "Makara boyutu (toplam net, g)";
@@ -286,7 +331,7 @@
             // spnToplam
             //
             spnToplam.EditValue = new decimal(new int[] { 1000, 0, 0, 0 });
-            spnToplam.Location = new System.Drawing.Point(16, 262);
+            spnToplam.Location = new System.Drawing.Point(16, 232);
             spnToplam.Name = "spnToplam";
             spnToplam.Properties.Increment = new decimal(new int[] { 50, 0, 0, 0 });
             spnToplam.Properties.MaxValue = new decimal(new int[] { 10000, 0, 0, 0 });
@@ -302,7 +347,7 @@
             flpBoyutlar.Controls.Add(btnBoyut500);
             flpBoyutlar.Controls.Add(btnBoyut1000);
             flpBoyutlar.Controls.Add(btnBoyut2000);
-            flpBoyutlar.Location = new System.Drawing.Point(146, 261);
+            flpBoyutlar.Location = new System.Drawing.Point(146, 231);
             flpBoyutlar.Name = "flpBoyutlar";
             flpBoyutlar.Size = new System.Drawing.Size(310, 32);
             flpBoyutlar.TabIndex = 14;
@@ -350,7 +395,7 @@
             //
             // lblKalan
             //
-            lblKalan.Location = new System.Drawing.Point(16, 302);
+            lblKalan.Location = new System.Drawing.Point(16, 272);
             lblKalan.Name = "lblKalan";
             lblKalan.TabIndex = 15;
             lblKalan.Text = "Kalan filament (g)";
@@ -358,7 +403,7 @@
             // spnKalan
             //
             spnKalan.EditValue = new decimal(new int[] { 1000, 0, 0, 0 });
-            spnKalan.Location = new System.Drawing.Point(16, 320);
+            spnKalan.Location = new System.Drawing.Point(16, 290);
             spnKalan.Name = "spnKalan";
             spnKalan.Properties.Increment = new decimal(new int[] { 10, 0, 0, 0 });
             spnKalan.Properties.MaxValue = new decimal(new int[] { 10000, 0, 0, 0 });
@@ -369,7 +414,7 @@
             // trkKalan  (kalan grama kaydırıcı)
             //
             trkKalan.EditValue = 1000;
-            trkKalan.Location = new System.Drawing.Point(140, 316);
+            trkKalan.Location = new System.Drawing.Point(140, 286);
             trkKalan.Name = "trkKalan";
             trkKalan.Properties.Appearance.BackColor = System.Drawing.Color.White;
             trkKalan.Properties.Appearance.Options.UseBackColor = true;
@@ -382,55 +427,38 @@
             trkKalan.Value = 1000;
             trkKalan.EditValueChanged += trkKalan_EditValueChanged;
             //
-            // lblDurum
-            //
-            lblDurum.Location = new System.Drawing.Point(16, 386);
-            lblDurum.Name = "lblDurum";
-            lblDurum.TabIndex = 18;
-            lblDurum.Text = "Durum";
-            //
-            // tglYazicida
-            //
-            tglYazicida.Location = new System.Drawing.Point(16, 404);
-            tglYazicida.Name = "tglYazicida";
-            tglYazicida.Properties.OffText = "Rafta";
-            tglYazicida.Properties.OnText = "Yazıcıda takılı";
-            tglYazicida.Size = new System.Drawing.Size(210, 28);
-            tglYazicida.TabIndex = 19;
-            tglYazicida.Toggled += alan_DegerDegisti;
-            //
             // lblAdet
             //
-            lblAdet.Location = new System.Drawing.Point(242, 386);
+            lblAdet.Location = new System.Drawing.Point(16, 416);
             lblAdet.Name = "lblAdet";
             lblAdet.TabIndex = 20;
-            lblAdet.Text = "Adet (aynı makaradan)";
+            lblAdet.Text = "Adet";
             //
             // spnAdet
             //
             spnAdet.EditValue = new decimal(new int[] { 1, 0, 0, 0 });
-            spnAdet.Location = new System.Drawing.Point(242, 404);
+            spnAdet.Location = new System.Drawing.Point(16, 434);
             spnAdet.Name = "spnAdet";
             spnAdet.Properties.IsFloatValue = false;
             spnAdet.Properties.MaxValue = new decimal(new int[] { 20, 0, 0, 0 });
             spnAdet.Properties.MinValue = new decimal(new int[] { 1, 0, 0, 0 });
-            spnAdet.Size = new System.Drawing.Size(100, 28);
+            spnAdet.Size = new System.Drawing.Size(80, 28);
             spnAdet.TabIndex = 21;
             //
             // lblNot
             //
-            lblNot.Location = new System.Drawing.Point(16, 442);
+            lblNot.Location = new System.Drawing.Point(110, 416);
             lblNot.Name = "lblNot";
             lblNot.TabIndex = 22;
             lblNot.Text = "Not (en fazla 50 karakter)";
             //
             // txtNot
             //
-            txtNot.Location = new System.Drawing.Point(16, 460);
+            txtNot.Location = new System.Drawing.Point(110, 434);
             txtNot.Name = "txtNot";
             txtNot.Properties.MaxLength = 50;
             txtNot.Properties.NullValuePrompt = "ör. kuru kutuda, nem alıcılı";
-            txtNot.Size = new System.Drawing.Size(436, 28);
+            txtNot.Size = new System.Drawing.Size(342, 28);
             txtNot.TabIndex = 23;
             txtNot.EditValueChanged += alan_DegerDegisti;
             //
@@ -450,7 +478,7 @@
             pnlOnizlemeYeri.BackColor = System.Drawing.Color.Transparent;
             pnlOnizlemeYeri.Location = new System.Drawing.Point(508, 104);
             pnlOnizlemeYeri.Name = "pnlOnizlemeYeri";
-            pnlOnizlemeYeri.Size = new System.Drawing.Size(292, 400);
+            pnlOnizlemeYeri.Size = new System.Drawing.Size(292, 454);
             pnlOnizlemeYeri.TabIndex = 25;
             //
             // lblDurumMesaji  (neyin eksik olduğunu söyler)
@@ -460,7 +488,7 @@
             lblDurumMesaji.IndentBetweenImageAndText = 6;
             lblDurumMesaji.Appearance.Options.UseTextOptions = true;
             lblDurumMesaji.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
-            lblDurumMesaji.Location = new System.Drawing.Point(24, 592);
+            lblDurumMesaji.Location = new System.Drawing.Point(24, 570);
             lblDurumMesaji.Name = "lblDurumMesaji";
             lblDurumMesaji.Size = new System.Drawing.Size(540, 36);
             lblDurumMesaji.TabIndex = 28;
@@ -468,7 +496,7 @@
             // btnVazgec
             //
             btnVazgec.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            btnVazgec.Location = new System.Drawing.Point(588, 592);
+            btnVazgec.Location = new System.Drawing.Point(588, 570);
             btnVazgec.Name = "btnVazgec";
             btnVazgec.Size = new System.Drawing.Size(100, 36);
             btnVazgec.TabIndex = 26;
@@ -483,7 +511,7 @@
             btnKaydet.Appearance.Options.UseFont = true;
             btnKaydet.Appearance.Options.UseForeColor = true;
             btnKaydet.Enabled = false;
-            btnKaydet.Location = new System.Drawing.Point(696, 592);
+            btnKaydet.Location = new System.Drawing.Point(696, 570);
             btnKaydet.Name = "btnKaydet";
             btnKaydet.Size = new System.Drawing.Size(104, 36);
             btnKaydet.TabIndex = 27;
@@ -495,11 +523,12 @@
             AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             CancelButton = btnVazgec;
-            ClientSize = new System.Drawing.Size(820, 644);
+            ClientSize = new System.Drawing.Size(820, 622);
             Controls.Add(lblBaslik);
             Controls.Add(lblAciklama);
             Controls.Add(lblOnizleme);
             Controls.Add(pnlFormKart);
+            Controls.Add(popRenkPaneli);
             Controls.Add(pnlOnizlemeYeri);
             Controls.Add(lblDurumMesaji);
             Controls.Add(btnVazgec);
@@ -516,14 +545,15 @@
             pnlFormKart.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)cmbMarka.Properties).EndInit();
             ((System.ComponentModel.ISupportInitialize)cmbMalzeme.Properties).EndInit();
-            ((System.ComponentModel.ISupportInitialize)clrRenk.Properties).EndInit();
+            ((System.ComponentModel.ISupportInitialize)popRenk.Properties).EndInit();
+            ((System.ComponentModel.ISupportInitialize)popRenkPaneli).EndInit();
             ((System.ComponentModel.ISupportInitialize)txtRenkAdi.Properties).EndInit();
             ((System.ComponentModel.ISupportInitialize)spnToplam.Properties).EndInit();
             flpBoyutlar.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)spnKalan.Properties).EndInit();
             ((System.ComponentModel.ISupportInitialize)trkKalan.Properties).EndInit();
             ((System.ComponentModel.ISupportInitialize)trkKalan).EndInit();
-            ((System.ComponentModel.ISupportInitialize)tglYazicida.Properties).EndInit();
+            ((System.ComponentModel.ISupportInitialize)cmbAmsYuvasi.Properties).EndInit();
             ((System.ComponentModel.ISupportInitialize)spnAdet.Properties).EndInit();
             ((System.ComponentModel.ISupportInitialize)txtNot.Properties).EndInit();
             ResumeLayout(false);
@@ -539,11 +569,10 @@
         private DevExpress.XtraEditors.LabelControl lblMalzeme;
         private DevExpress.XtraEditors.ComboBoxEdit cmbMalzeme;
         private DevExpress.XtraEditors.LabelControl lblRenk;
-        private DevExpress.XtraEditors.ColorPickEdit clrRenk;
+        private DevExpress.XtraEditors.PopupContainerEdit popRenk;
+        private DevExpress.XtraEditors.PopupContainerControl popRenkPaneli;
         private DevExpress.XtraEditors.LabelControl lblRenkAdi;
         private DevExpress.XtraEditors.TextEdit txtRenkAdi;
-        private DevExpress.XtraEditors.LabelControl lblSikRenkler;
-        private System.Windows.Forms.FlowLayoutPanel flpSikRenkler;
         private DevExpress.XtraEditors.LabelControl lblToplam;
         private DevExpress.XtraEditors.SpinEdit spnToplam;
         private System.Windows.Forms.FlowLayoutPanel flpBoyutlar;
@@ -554,8 +583,11 @@
         private DevExpress.XtraEditors.LabelControl lblKalan;
         private DevExpress.XtraEditors.SpinEdit spnKalan;
         private DevExpress.XtraEditors.TrackBarControl trkKalan;
-        private DevExpress.XtraEditors.LabelControl lblDurum;
-        private DevExpress.XtraEditors.ToggleSwitch tglYazicida;
+        private DevExpress.XtraEditors.LabelControl lblKonum;
+        private DevExpress.XtraEditors.CheckButton btnKonumRaf;
+        private DevExpress.XtraEditors.CheckButton btnKonumHarici;
+        private DevExpress.XtraEditors.CheckButton btnKonumAms;
+        private DevExpress.XtraEditors.ImageComboBoxEdit cmbAmsYuvasi;
         private DevExpress.XtraEditors.LabelControl lblAdet;
         private DevExpress.XtraEditors.SpinEdit spnAdet;
         private DevExpress.XtraEditors.LabelControl lblNot;

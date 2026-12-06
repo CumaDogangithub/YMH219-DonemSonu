@@ -99,6 +99,18 @@ namespace FilamentDeposu
             return resim;
         }
 
+        /// <summary>Renk kutularının içinde gösterilen küçük yuvarlak köşeli renk karesi.</summary>
+        public static Bitmap RenkKaresi(Color renk, int boyut)
+        {
+            var resim = new Bitmap(boyut, boyut);
+            using Graphics g = Graphics.FromImage(resim);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            var r = new Rectangle(0, 0, boyut - 1, boyut - 1);
+            YuvarlakDoldur(g, renk, r, Math.Max(2, boyut / 5));
+            YuvarlakCiz(g, AcikRenkMi(renk) ? Kenar : Color.FromArgb(40, 0, 0, 0), 1f, r, Math.Max(2, boyut / 5));
+            return resim;
+        }
+
         // ---- Yardımcılar ----
 
         public static Color RenkCevir(string? kod)
