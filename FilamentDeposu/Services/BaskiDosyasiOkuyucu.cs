@@ -29,6 +29,7 @@ namespace FilamentDeposu.Services
     /// <summary>Okunan baskı dosyası.</summary>
     public class BaskiDosyasi
     {
+        public string Yol { get; set; } = string.Empty;          // dosyanın tam yolu
         public string DosyaAdi { get; set; } = string.Empty;
         public string ModelAdi { get; set; } = string.Empty;
         public List<DosyaPlakasi> Plakalar { get; set; } = new();
@@ -67,6 +68,7 @@ namespace FilamentDeposu.Services
 
                 using Stream akis = giris.Open();
                 BaskiDosyasi dosya = Coz(XDocument.Load(akis));
+                dosya.Yol = Path.GetFullPath(yol);
                 dosya.DosyaAdi = Path.GetFileName(yol);
                 dosya.ModelAdi = ModelAdi(yol);
                 return dosya;

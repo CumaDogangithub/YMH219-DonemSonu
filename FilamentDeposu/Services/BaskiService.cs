@@ -19,6 +19,7 @@ namespace FilamentDeposu.Services
         public double KullanilanGram { get; set; }
         public string Durum { get; set; } = string.Empty;
         public string Dosya { get; set; } = string.Empty;
+        public string DosyaYolu { get; set; } = string.Empty;          // "Bambu Studio'da aç" için tam yol (yoksa boş)
     }
 
     /// <summary>Yeni baskı kaydında bir filament satırı.</summary>
@@ -37,6 +38,7 @@ namespace FilamentDeposu.Services
     {
         public string ModelAdi { get; set; } = string.Empty;
         public string DosyaAdi { get; set; } = string.Empty;
+        public string DosyaYolu { get; set; } = string.Empty;   // dosyanın tam yolu (elle girilen baskıda boş)
         public int PlakaNo { get; set; }
         public int TahminiSaniye { get; set; }
         public string Durum { get; set; } = PrintJob.Tamamlandi;
@@ -156,7 +158,8 @@ namespace FilamentDeposu.Services
                 TahminiGram = b.EstimatedGrams,
                 KullanilanGram = b.ActualUsedGrams,
                 Durum = DurumMetni(b.Status),
-                Dosya = b.FileName
+                Dosya = b.FileName,
+                DosyaYolu = b.FilePath
             };
         }
 
@@ -221,6 +224,7 @@ namespace FilamentDeposu.Services
             {
                 ModelName = b.ModelAdi.Trim(),
                 FileName = (b.DosyaAdi ?? string.Empty).Trim(),
+                FilePath = (b.DosyaYolu ?? string.Empty).Trim(),
                 PlateIndex = Math.Max(0, b.PlakaNo),
                 EstimatedSeconds = Math.Max(0, b.TahminiSaniye),
                 Status = b.Durum,

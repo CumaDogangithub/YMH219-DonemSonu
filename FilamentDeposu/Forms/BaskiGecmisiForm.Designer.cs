@@ -39,6 +39,7 @@
             colDurum = new DevExpress.XtraGrid.Columns.GridColumn();
             pnlAlt = new DevExpress.XtraEditors.PanelControl();
             btnSil = new DevExpress.XtraEditors.SimpleButton();
+            btnBambuStudio = new DevExpress.XtraEditors.SimpleButton();
             lblSilAciklama = new DevExpress.XtraEditors.LabelControl();
             ((System.ComponentModel.ISupportInitialize)gridBaskilar).BeginInit();
             ((System.ComponentModel.ISupportInitialize)gridViewBaskilar).BeginInit();
@@ -143,6 +144,7 @@
             // pnlAlt
             //
             pnlAlt.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+            pnlAlt.Controls.Add(btnBambuStudio);
             pnlAlt.Controls.Add(btnSil);
             pnlAlt.Controls.Add(lblSilAciklama);
             pnlAlt.Dock = System.Windows.Forms.DockStyle.Bottom;
@@ -154,20 +156,31 @@
             // btnSil
             //
             btnSil.Enabled = false;
-            btnSil.Location = new System.Drawing.Point(0, 12);
+            btnSil.Location = new System.Drawing.Point(188, 12);
             btnSil.Name = "btnSil";
             btnSil.Size = new System.Drawing.Size(130, 32);
-            btnSil.TabIndex = 0;
+            btnSil.TabIndex = 1;
             btnSil.Text = "Baskıyı sil";
             btnSil.Click += btnSil_Click;
+            //
+            // btnBambuStudio
+            //
+            btnBambuStudio.Enabled = false;
+            btnBambuStudio.Location = new System.Drawing.Point(0, 12);
+            btnBambuStudio.Name = "btnBambuStudio";
+            btnBambuStudio.Size = new System.Drawing.Size(180, 32);
+            btnBambuStudio.TabIndex = 0;
+            btnBambuStudio.Text = "Bambu Studio'da aç";
+            btnBambuStudio.ToolTip = "Seçili baskının .gcode.3mf dosyasını Bambu Studio'da açar";
+            btnBambuStudio.Click += btnBambuStudio_Click;
             //
             // lblSilAciklama
             //
             lblSilAciklama.Appearance.ForeColor = System.Drawing.Color.FromArgb(107, 114, 128);
             lblSilAciklama.Appearance.Options.UseForeColor = true;
-            lblSilAciklama.Location = new System.Drawing.Point(142, 20);
+            lblSilAciklama.Location = new System.Drawing.Point(330, 20);
             lblSilAciklama.Name = "lblSilAciklama";
-            lblSilAciklama.TabIndex = 1;
+            lblSilAciklama.TabIndex = 2;
             lblSilAciklama.Text = "Silinen baskıda düşülen gramlar makaralara geri eklenir.";
             //
             // BaskiGecmisiForm
@@ -205,6 +218,7 @@
         private DevExpress.XtraGrid.Columns.GridColumn colDurum;
         private DevExpress.XtraEditors.PanelControl pnlAlt;
         private DevExpress.XtraEditors.SimpleButton btnSil;
+        private DevExpress.XtraEditors.SimpleButton btnBambuStudio;
         private DevExpress.XtraEditors.LabelControl lblSilAciklama;
     }
 }

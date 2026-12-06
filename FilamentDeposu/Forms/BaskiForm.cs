@@ -365,6 +365,7 @@ namespace FilamentDeposu.Forms
             {
                 ModelAdi = txtModel.Text.Trim(),
                 DosyaAdi = _dosya?.DosyaAdi ?? string.Empty,
+                DosyaYolu = _dosya?.Yol ?? string.Empty,
                 PlakaNo = _plaka?.No ?? 0,
                 TahminiSaniye = _plaka?.TahminiSaniye ?? 0,
                 Durum = SeciliDurum(),
