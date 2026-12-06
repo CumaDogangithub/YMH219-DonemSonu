@@ -1,4 +1,5 @@
-﻿using DevExpress.Utils.Drawing;
+﻿using System.IO;
+using DevExpress.Utils.Drawing;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid.Views.Base;
 using FilamentDeposu.Services;
@@ -27,7 +28,9 @@ namespace FilamentDeposu.Forms
         {
             InitializeComponent();
             _servis = servis;
-            btnSil.ImageOptions.Image = Tema.Simge(Tema.SimgeSil, Tema.GriYazi, (int)Math.Round(16 * DeviceDpi / 96f));
+            int simge = (int)Math.Round(16 * DeviceDpi / 96f);
+            btnSil.ImageOptions.Image = Tema.Simge(Tema.SimgeSil, Tema.GriYazi, simge);
+            btnBambuStudio.ImageOptions.Image = Tema.Simge(Tema.SimgeDisAc, Tema.VurguKoyu, simge);
         }
 
         private void BaskiGecmisiForm_Load(object sender, EventArgs e) => Yukle();
@@ -43,13 +46,57 @@ namespace FilamentDeposu.Forms
                 XtraMessageBox.Show(this, "Baskı geçmişi okunamadı.\n\n" + (ex.InnerException?.Message ?? ex.Message),
                     "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-            btnSil.Enabled = gridViewBaskilar.GetFocusedRow() is BaskiSatiri;
+            DugmeleriGuncelle();
         }
 
-        private void gridViewBaskilar_FocusedRowChanged(object sender, FocusedRowChangedEventArgs e)
+        private void gridViewBaskilar_FocusedRowChanged(object sender, FocusedRowChangedEventArgs e) => DugmeleriGuncelle();
+
+        private void DugmeleriGuncelle()
         {
-            btnSil.Enabled = gridViewBaskilar.GetFocusedRow() is BaskiSatiri;
+            bool secili = gridViewBaskilar.GetFocusedRow() is BaskiSatiri;
+            btnSil.Enabled = secili;
+            btnBambuStudio.Enabled = secili;
         }
+
+        /// <summary>Seçili baskının dosyasını Bambu Studio'da açar.</summary>
+        private void btnBambuStudio_Click(object sender, EventArgs e)
+        {
+            if (gridViewBaskilar.GetFocusedRow() is not BaskiSatiri baski)
+                return;
+
+            if (string.IsNullOrWhiteSpace(baski.DosyaYolu))
+            {
+                Uyar("Bu baskının dosyası kayıtlı değil.\n\n" +
+                     "Bambu Studio'da yalnızca \"Yetecek mi?\" penceresinde .gcode.3mf dosyası seçilerek kaydedilen baskılar açılabilir " +
+                     "(elle girilen ve bu özellikten önce kaydedilen baskılarda dosya yolu yoktur).");
+                return;
+            }
+            if (!File.Exists(baski.DosyaYolu))
+            {
+                Uyar($"Dosya bulunamadı:\n{baski.DosyaYolu}\n\nDosya taşınmış, adı değiştirilmiş ya da silinmiş olabilir.");
+                return;
+            }
+
+            string? exe = BambuStudio.ExeYolu();
+            if (exe == null)
+            {
+                Uyar("Bambu Studio bu bilgisayarda bulunamadı. Bambu Studio'yu kurup tekrar dene.");
+                return;
+            }
+
+            try
+            {
+                BambuStudio.Ac(exe, baski.DosyaYolu);
+            }
+            catch (Exception ex)
+            {
+                XtraMessageBox.Show(this, "Bambu Studio açılamadı.\n\n" + ex.Message,
+                    "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void Uyar(string mesaj) =>
+            XtraMessageBox.Show(this, mesaj, "Bambu Studio'da aç", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
         private void btnSil_Click(object sender, EventArgs e)
         {

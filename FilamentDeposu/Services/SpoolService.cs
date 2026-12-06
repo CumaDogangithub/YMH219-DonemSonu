@@ -52,6 +52,7 @@ namespace FilamentDeposu.Services
             List<string> baskiSutunlari = Sutunlar(db, "PrintJobs");
             SutunEkle(db, "PrintJobs", baskiSutunlari, "FinishedAt", "TEXT NULL");
             SutunEkle(db, "PrintJobs", baskiSutunlari, "FileName", "TEXT NOT NULL DEFAULT ''");
+            SutunEkle(db, "PrintJobs", baskiSutunlari, "FilePath", "TEXT NOT NULL DEFAULT ''");
             SutunEkle(db, "PrintJobs", baskiSutunlari, "PlateIndex", "INTEGER NOT NULL DEFAULT 0");
             SutunEkle(db, "PrintJobs", baskiSutunlari, "EstimatedSeconds", "INTEGER NOT NULL DEFAULT 0");
             SutunEkle(db, "PrintJobs", baskiSutunlari, "Note", "TEXT NOT NULL DEFAULT ''");

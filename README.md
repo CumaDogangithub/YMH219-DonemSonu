@@ -32,7 +32,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 - **"Yetecek mi?" penceresi:** Bambu Studio'da dilimlenmiş `.gcode.3mf` dosyasını seç; plakadaki her filamentin gramı okunur ve renk/türe göre uygun makara önerilir (yazıcıdaki makara öne çıkar). Her makara için sonuç: **Yeter**, **Sınırda** (gereken var ama güvenlik payı yok) ya da **Yetmez** (kaç gram eksik). Filamentler elle de eklenebilir.
 - **Güvenlik payı:** varsayılan %10; ana penceredeki ayarlar düğmesinden ya da "Yetecek mi?" penceresinden değiştirilir.
 - **Baskı kaydı:** "Yetecek mi?" penceresinde baskının sonucunu (Tamamlandı / Başarısız / İptal edildi ve harcanan %) seçip kaydedince gramlar makaralardan düşülür. Çok renkli (AMS) baskıda her makara için ayrı filament satırı tutulur.
-- **Baskı geçmişi:** tüm baskılar tablo halinde (durum Türkçe; çok renkli baskıda her makaranın rengi görünür). Seçili baskı silinebilir; silinince düşülen gramlar makaralara geri eklenir.
+- **Baskı geçmişi:** tüm baskılar tablo halinde (durum Türkçe; çok renkli baskıda her makaranın rengi görünür). Seçili baskı silinebilir; silinince düşülen gramlar makaralara geri eklenir. **"Bambu Studio'da aç"** düğmesi, baskının `.gcode.3mf` dosyasını Bambu Studio'da açar.
 - **Excel'e aktarma:** makara listesi `.xlsx` olarak dışa aktarılır (marka, malzeme, renk, konum, gramlar, not…).
 
 ## Kullanılan teknolojiler
@@ -80,7 +80,8 @@ FilamentDeposu/
 │  ├─ KatalogService.cs        Marka/malzeme listesi ve özel kayıt ekleme
 │  ├─ BaskiService.cs          Baskı geçmişi, kaydet (gram düş) / sil (geri ekle), "Yetecek mi?" hesabı, makara eşleştirme
 │  ├─ BaskiDosyasiOkuyucu.cs   .gcode.3mf okuyucu (Metadata/slice_info.config)
-│  └─ AyarService.cs           Ayarlar (güvenlik payı)
+│  ├─ AyarService.cs           Ayarlar (güvenlik payı)
+│  └─ BambuStudio.cs           Bambu Studio'yu bulur (kayıt defteri / Program Files) ve dosyayı onunla açar
 └─ Forms/
    ├─ FilamentEkleForm.cs      Makara ekle / düzenle penceresi
    ├─ BaskiForm.cs             "Yetecek mi?" ve baskı kaydı penceresi
@@ -99,7 +100,7 @@ Dosya: `filament_takip.db` (programın çalıştığı klasörde). Tablolar:
 | Tablo | İçerik |
 |---|---|
 | `Spools` | Makaralar. Silinen makara gerçekten silinmez, `IsActive = 0` yapılır (baskı geçmişi bozulmasın diye). |
-| `PrintJobs` | Baskılar: model adı, dosya adı, plaka no, tahmini süre, toplam tahmini ve harcanan gram, durum (`Running`, `Completed`, `Failed`, `Cancelled`), başlangıç/bitiş. `SpoolId` ilk filament satırının makarasıdır. |
+| `PrintJobs` | Baskılar: model adı, dosya adı ve tam yolu, plaka no, tahmini süre, toplam tahmini ve harcanan gram, durum (`Running`, `Completed`, `Failed`, `Cancelled`), başlangıç/bitiş. `SpoolId` ilk filament satırının makarasıdır. |
 | `PrintJobFilaments` | Baskı + filament satırları: hangi baskıda hangi makaradan kaç gram (tahmini ve düşülen), dosyadaki filament no, tür ve renk. |
 | `AppSettings` | Ayarlar (`GuvenlikPayiYuzde` → `10`). |
 | `PrinterConfigs` | Yazıcı bağlantı bilgileri (henüz kullanılmıyor). |
@@ -116,7 +117,7 @@ Dosya: `filament_takip.db` (programın çalıştığı klasörde). Tablolar:
 `IsLoaded` alanı konumdan türetilir: konum boş değilse `1`.
 
 **Eski veritabanı yükseltme:** Uygulama açılırken eksik sütunlar (`Spools`: `ColorHex`, `Diameter`, `Note`, `IsLoaded`, `Slot`;
-`PrintJobs`: `FinishedAt`, `FileName`, `PlateIndex`, `EstimatedSeconds`, `Note`) ve eksik tablolar (`CatalogEntries`,
+`PrintJobs`: `FinishedAt`, `FileName`, `FilePath`, `PlateIndex`, `EstimatedSeconds`, `Note`) ve eksik tablolar (`CatalogEntries`,
 `PrintJobFilaments`, `AppSettings`) eklenir; içerideki kayıtlar silinmez. Konum sütunu yeni eklendiğinde, önceden "yazıcıda"
 işaretli makaralar **Harici** konumuna alınır. Filament satırları tablosu yeni oluşturulduğunda eski her baskı, kendi makarasıyla
 tek satırlık kayda çevrilir.
@@ -182,6 +183,10 @@ Başarısız / iptal edilen baskıda düşülen gram = tahmini gram × harcanan 
   - [x] Baskıyı kaydet (Başarısız, %50) → gramlar makaralardan düştü, detaydaki "Son baskılar"da görünüyor
   - [x] Baskı geçmişinden sil → gramlar tam olarak geri geldi
 - [ ] 4.10 Servis testlerini depoya ekle (ayrı test projesi: okuyucu, eşleştirme, yeterlilik, kaydet/sil)
+- [x] 4.11 Baskı geçmişinde **"Bambu Studio'da aç"** düğmesi (dal: `feature/bambu-studioda-ac`)
+  - [x] Baskı kaydına dosyanın tam yolu (`FilePath`) eklendi; eski kayıtlarda boş kalır
+  - [x] Bambu Studio kayıt defterinden ya da `Program Files\Bambu Studio` klasöründen bulunur
+  - [x] Dosya yolu yoksa, dosya taşınmışsa ya da Bambu Studio kurulu değilse anlaşılır uyarı
 
 ### Aşama 5 — Yazıcıyla canlı bağlantı (MQTT)
 
@@ -220,6 +225,8 @@ Verilen kararlar:
 - **Güvenlik payı:** varsayılan %10, Ayarlar'dan değiştirilebilir (%0–%50).
 
 ## Geliştirme notları
+
+- **Git çalışma düzeni:** Her yeni özellik kendi dalında (`feature/<kısa-ad>`) geliştirilip o dal push'lanır; `main`'e GitHub'da birleştirilir. Yalnızca o anki görevle ilgili küçük düzeltmeler bulunulan dalda yapılır.
 
 - **Visual Studio tasarımcısı:** Özel çizimli kontroller (`OzetKarti`, `MakaraOnizleme`, `HexRenkSecici`, `RenkKutusu`) kodda oluşturulup tasarımcıdaki boş `Panel`'lere eklenir. Tasarımcı bu kontrolleri `.Designer.cs` içinde tutunca silebiliyor; bu yüzden `.Designer.cs` dosyalarına özel kontrol ya da metot çağrısı eklenmemeli.
 - **Özel kontrol özellikleri:** Özel kontrollerde dışarıdan atanabilen her özelliğe `[Browsable(false)]` + `[DesignerSerializationVisibility(Hidden)]` ya da `[DefaultValue(...)]` eklenmeli; yoksa derleme WFO1000 hatası verir.

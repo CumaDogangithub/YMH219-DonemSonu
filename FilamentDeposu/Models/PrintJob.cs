@@ -21,6 +21,7 @@
         public DateTime PrintDate { get; set; } = DateTime.Now; // Başlangıç
         public DateTime? FinishedAt { get; set; }              // Bitiş (bilinmiyorsa boş)
         public string FileName { get; set; } = string.Empty;   // .gcode.3mf dosya adı (elle girilen baskıda boş)
+        public string FilePath { get; set; } = string.Empty;   // Dosyanın tam yolu ("Bambu Studio'da aç" için; elle girilen baskıda boş)
         public int PlateIndex { get; set; }                    // Dosyadaki plaka no (bilinmiyorsa 0)
         public int EstimatedSeconds { get; set; }              // Slicer'ın tahmini süresi (sn)
         public string Note { get; set; } = string.Empty;
