@@ -13,11 +13,12 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 1. [Şu an neler var](#şu-an-neler-var)
 2. [Kullanılan teknolojiler](#kullanılan-teknolojiler)
 3. [Kurulum ve çalıştırma](#kurulum-ve-çalıştırma)
-4. [Proje yapısı](#proje-yapısı)
-5. [Veritabanı](#veritabanı)
-6. [Yol haritası (adım adım görevler)](#yol-haritası-adım-adım-görevler)
-7. [Açık kararlar](#açık-kararlar)
-8. [Geliştirme notları](#geliştirme-notları)
+4. [Testler](#testler)
+5. [Proje yapısı](#proje-yapısı)
+6. [Veritabanı](#veritabanı)
+7. [Yol haritası (adım adım görevler)](#yol-haritası-adım-adım-görevler)
+8. [Açık kararlar](#açık-kararlar)
+9. [Geliştirme notları](#geliştirme-notları)
 
 ---
 
@@ -34,6 +35,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 - **Baskı kaydı:** "Yetecek mi?" penceresinde baskının sonucunu (Tamamlandı / Başarısız / İptal edildi ve harcanan %) seçip kaydedince gramlar makaralardan düşülür. Çok renkli (AMS) baskıda her makara için ayrı filament satırı tutulur.
 - **Baskı geçmişi:** tüm baskılar tablo halinde (durum Türkçe; çok renkli baskıda her makaranın rengi görünür). Seçili baskı silinebilir; silinince düşülen gramlar makaralara geri eklenir. **"Bambu Studio'da aç"** düğmesi, baskının `.gcode.3mf` dosyasını Bambu Studio'da açar.
 - **Excel'e aktarma:** makara listesi `.xlsx` olarak dışa aktarılır (marka, malzeme, renk, konum, gramlar, not…).
+- **Testler:** servisleri arayüzü açmadan deneyen MSTest projesi (`FilamentDeposu.Tests`); her test kendi geçici veritabanıyla çalışır. Ayrıntı: [Testler](#testler).
 
 ## Kullanılan teknolojiler
 
@@ -42,6 +44,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 | Arayüz | WinForms, .NET 10 (`net10.0-windows`) |
 | Bileşenler | DevExpress WinForms 26.1 (WXI teması, turuncu vurgu) |
 | Veri | SQLite + Entity Framework Core 10.0.15 |
+| Test | MSTest 3.6 (`FilamentDeposu.Tests` projesi) |
 | İleride | MQTTnet (yazıcıyla canlı bağlantı), Newtonsoft.Json |
 
 ## Kurulum ve çalıştırma
@@ -51,9 +54,28 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
    - .NET 10 SDK
    - .NET 10 destekleyen Visual Studio (ör. Visual Studio 2026), "Masaüstü geliştirme (.NET)" iş yüküyle
    - DevExpress WinForms 26.1 (lisanslı ya da deneme sürümü; kurulum DevExpress NuGet kaynağını da ekler)
-2. Depoyu klonla ve `FilamentDeposu/FilamentDeposu.slnx` dosyasını Visual Studio ile aç.
-3. NuGet paketleri geri yüklensin (`DevExpress.Win.Design`, `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Sqlite`).
-4. **F5** ile çalıştır. İlk açılışta veritabanı (`filament_takip.db`) programın yanında kendiliğinden oluşur.
+2. Depoyu klonla ve `FilamentDeposu/FilamentDeposu.slnx` dosyasını Visual Studio ile aç. Çözümde iki proje var: `FilamentDeposu` (uygulama) ve `FilamentDeposu.Tests` (testler).
+3. NuGet paketleri geri yüklensin (`DevExpress.Win.Design`, `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Sqlite`; test projesi için `MSTest.TestFramework`, `MSTest.TestAdapter`, `Microsoft.NET.Test.Sdk`).
+4. **F5** ile çalıştır (başlangıç projesi `FilamentDeposu` olmalı; değilse Çözüm Gezgini'nde projeye sağ tık → Başlangıç Projesi Olarak Ayarla). İlk açılışta veritabanı (`filament_takip.db`) programın yanında kendiliğinden oluşur.
+
+## Testler
+
+`FilamentDeposu.Tests` (MSTest) projesi servisleri arayüzü açmadan dener. Her test boş, geçici bir veritabanı dosyasıyla başlar ve test bitince bu dosya silinir; programın kendi `filament_takip.db` dosyasına dokunulmaz.
+
+- **Visual Studio:** Test → Tüm Testleri Çalıştır (**Ctrl+R, A**). Sonuçlar Test Gezgini'nde görünür.
+- **Komut satırı:** depo klasöründe `dotnet test FilamentDeposu.Tests`
+
+| Test sınıfı | Neyi dener |
+|---|---|
+| `VeritabaniYukseltmeTestleri` | Yeni veritabanı oluşturma; eski sürüm veritabanlarını veri kaybetmeden yükseltme |
+| `MakaraServisiTestleri` | Makara ekleme ve doğrulama mesajları, çoklu rulo, düzenleme, silme, AMS yuva kuralları |
+| `KatalogServisiTestleri` | Marka/malzeme listeleri, özel marka/malzeme ekleme |
+| `YaziciKonumuTestleri` | Rafta / Harici / AMS A1–D4 konum kuralları ve adları |
+| `RenkDonusumuTestleri` | Renk seçicinin hex ⇄ HSV dönüşümünün kayıpsız olması |
+| `BaskiDosyasiOkuyucuTestleri` | `.gcode.3mf` okuma (gerçek X2D dosyasının değerleri), çok plakalı dosya, hatalı dosyalar |
+| `YeterlilikTestleri` | "Yetecek mi?" hesabı ve güvenlik payı, dosyadaki filamente makara önerme, kayıt doğrulama |
+| `BaskiKaydiTestleri` | Baskı kaydında gramların düşmesi, silinince geri eklenmesi, baskı geçmişi |
+| `AyarServisiTestleri` | Güvenlik payı ayarı |
 
 ## Proje yapısı
 
@@ -65,7 +87,7 @@ FilamentDeposu/
 ├─ RenkDonusumu.cs             RGB ⇄ HSV dönüşümü (renk seçici için)
 ├─ TurkceYerellestirme.cs      DevExpress yazılarını Türkçeye çevirir (Evet/Hayır, Bul, sağ tık menüsü)
 ├─ Data/
-│  └─ AppDbContext.cs          EF Core bağlamı (SQLite)
+│  └─ AppDbContext.cs          EF Core bağlamı (SQLite) ve veritabanı dosyasının yolu
 ├─ Models/
 │  ├─ Spool.cs                 Makara (marka, malzeme, renk, gramlar, konum…)
 │  ├─ PrintJob.cs              Baskı kaydı (model, dosya, plaka, süre, durum, toplam gram)
@@ -91,6 +113,11 @@ FilamentDeposu/
    ├─ MakaraOnizleme.cs        Makara kartı (özel çizim)
    ├─ OzetKarti.cs             Özet kartı (özel çizim)
    └─ RenkKutusu.cs            Yuvarlak renk noktası
+
+FilamentDeposu.Tests/
+├─ FilamentDeposu.Tests.csproj MSTest projesi; FilamentDeposu projesine başvurur
+├─ TestAltyapisi.cs            Her teste geçici veritabanı; eski sürüm şemaları
+└─ *Testleri.cs                Servis başına bir test sınıfı (bkz. Testler)
 ```
 
 ## Veritabanı
@@ -182,7 +209,11 @@ Başarısız / iptal edilen baskıda düşülen gram = tahmini gram × harcanan 
   - [x] Güvenlik payını değiştir (%20) ve geri al (%10)
   - [x] Baskıyı kaydet (Başarısız, %50) → gramlar makaralardan düştü, detaydaki "Son baskılar"da görünüyor
   - [x] Baskı geçmişinden sil → gramlar tam olarak geri geldi
-- [ ] 4.10 Servis testlerini depoya ekle (ayrı test projesi: okuyucu, eşleştirme, yeterlilik, kaydet/sil)
+- [x] 4.10 Servis testlerini depoya ekle (ayrı test projesi: okuyucu, eşleştirme, yeterlilik, kaydet/sil) (dal: `feature/servis-testleri`)
+  - [x] `FilamentDeposu.Tests` (MSTest) projesi çözüme eklendi; her test kendi geçici veritabanıyla çalışır (`AppDbContext.VeritabaniYolu`)
+  - [x] Okuyucu, eşleştirme, yeterlilik, kaydet/sil; ayrıca veritabanı yükseltme, makara, katalog, konum ve renk dönüşümü testleri
+  - [x] Türkçe bölge ayarında (tr-TR: ondalık virgül, İ/ı harfleri) da geçiyor
+  - [x] Visual Studio'da Test Gezgini'nden çalıştırıldı: 83 testin hepsi geçti
 - [x] 4.11 Baskı geçmişinde **"Bambu Studio'da aç"** düğmesi (dal: `feature/bambu-studioda-ac`)
   - [x] Baskı kaydına dosyanın tam yolu (`FilePath`) eklendi; eski kayıtlarda boş kalır
   - [x] Bambu Studio kayıt defterinden ya da `Program Files\Bambu Studio` klasöründen bulunur
@@ -234,4 +265,5 @@ Verilen kararlar:
 - **`System.IO` otomatik gelmez:** Windows Forms projelerinde `System.IO` ve `System.Net.Http` örtük `using` listesinde yoktur. `Path`, `File`, `Stream`, `IOException` kullanan dosyanın başına `using System.IO;` yazılmalı.
 - **Formun ilk sınıf olması:** Visual Studio tasarımcısı bir `.cs` dosyasındaki ilk sınıfı açar. Bu yüzden `BaskiForm.cs` içindeki satır sınıfı (`BaskiFormSatiri`) dosyanın sonundadır; forma yeni sınıf eklerken de formdan sonra yaz.
 - **Veritabanı değişiklikleri:** Modele yeni sütun eklendiğinde `SpoolService.VeritabaniniHazirla()` içine `SutunEkle(...)` satırı eklenmeli; `EnsureCreated` var olan veritabanını güncellemez.
+- **Testler:** Servislere yeni bir kural eklenince `FilamentDeposu.Tests` içindeki ilgili sınıfa test de eklenmeli (veritabanı değişikliğinde `VeritabaniYukseltmeTestleri`). Testler veritabanı yolunu (`AppDbContext.VeritabaniYolu`) her test için geçici bir dosyaya çevirir; bu yol statik olduğundan testler sırayla çalışır (`[assembly: DoNotParallelize]`).
 - **DevExpress lisansı:** DevExpress ticari bir kütüphanedir. Depoda DevExpress dosyası bulunmaz; projeyi derlemek için geçerli bir lisans ya da deneme sürümü gerekir.

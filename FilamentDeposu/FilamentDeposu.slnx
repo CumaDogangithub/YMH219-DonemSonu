@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="FilamentDeposu.csproj" />
+  <Project Path="../FilamentDeposu.Tests/FilamentDeposu.Tests.csproj" />
 </Solution>
