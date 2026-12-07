@@ -35,6 +35,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 - **Baskı kaydı:** "Yetecek mi?" penceresinde baskının sonucunu (Tamamlandı / Başarısız / İptal edildi ve harcanan %) seçip kaydedince gramlar makaralardan düşülür. Çok renkli (AMS) baskıda her makara için ayrı filament satırı tutulur.
 - **Baskı geçmişi:** tüm baskılar tablo halinde (durum Türkçe; çok renkli baskıda her makaranın rengi görünür). Seçili baskı silinebilir; silinince düşülen gramlar makaralara geri eklenir. **"Bambu Studio'da aç"** düğmesi, baskının `.gcode.3mf` dosyasını Bambu Studio'da açar.
 - **Excel'e aktarma:** makara listesi `.xlsx` olarak dışa aktarılır (marka, malzeme, renk, konum, gramlar, not…).
+- **Yazıcıyla canlı bağlantı:** Ayarlar'a yazıcının IP adresi, seri numarası ve erişim kodu girilince uygulama yazıcıya yerel ağdan (MQTT, TLS) bağlanır. Ana ekrandaki **yazıcı şeridi** baskı durumunu, yüzdeyi, kalan süreyi, katmanı, nozul/tabla sıcaklıklarını ve AMS yuvalarının renklerini canlı gösterir; fareyle yuvanın üstüne gelince malzemesi görünür. Yazıcıya komut gönderilmez, LAN Only modu gerekmez. Erişim kodu Windows DPAPI ile şifreli saklanır; bağlantı koparsa uygulama kendisi yeniden bağlanır.
 - **Testler:** servisleri arayüzü açmadan deneyen MSTest projesi (`FilamentDeposu.Tests`); her test kendi geçici veritabanıyla çalışır. Ayrıntı: [Testler](#testler).
 
 ## Kullanılan teknolojiler
@@ -45,7 +46,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 | Bileşenler | DevExpress WinForms 26.1 (WXI teması, turuncu vurgu) |
 | Veri | SQLite + Entity Framework Core 10.0.15 |
 | Test | MSTest 3.6 (`FilamentDeposu.Tests` projesi) |
-| İleride | MQTTnet (yazıcıyla canlı bağlantı), Newtonsoft.Json |
+| Yazıcı bağlantısı | MQTTnet 5.2 (MQTT 3.1.1 + TLS), Newtonsoft.Json 13, Windows DPAPI |
 
 ## Kurulum ve çalıştırma
 
@@ -55,8 +56,9 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
    - .NET 10 destekleyen Visual Studio (ör. Visual Studio 2026), "Masaüstü geliştirme (.NET)" iş yüküyle
    - DevExpress WinForms 26.1 (lisanslı ya da deneme sürümü; kurulum DevExpress NuGet kaynağını da ekler)
 2. Depoyu klonla ve `FilamentDeposu/FilamentDeposu.slnx` dosyasını Visual Studio ile aç. Çözümde iki proje var: `FilamentDeposu` (uygulama) ve `FilamentDeposu.Tests` (testler).
-3. NuGet paketleri geri yüklensin (`DevExpress.Win.Design`, `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Sqlite`; test projesi için `MSTest.TestFramework`, `MSTest.TestAdapter`, `Microsoft.NET.Test.Sdk`).
+3. NuGet paketleri geri yüklensin (`DevExpress.Win.Design`, `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Sqlite`, `MQTTnet`, `Newtonsoft.Json`; test projesi için `MSTest.TestFramework`, `MSTest.TestAdapter`, `Microsoft.NET.Test.Sdk`).
 4. **F5** ile çalıştır (başlangıç projesi `FilamentDeposu` olmalı; değilse Çözüm Gezgini'nde projeye sağ tık → Başlangıç Projesi Olarak Ayarla). İlk açılışta veritabanı (`filament_takip.db`) programın yanında kendiliğinden oluşur.
+5. **Yazıcıyı bağlamak için (isteğe bağlı):** ana ekrandaki yazıcı şeridine ya da ayarlar düğmesine tıkla; yazıcı ekranındaki ağ ayarlarında yazan IP adresini, seri numarasını ve erişim kodunu gir, **Bağlantıyı test et**'e bas, sonra **Kaydet**.
 
 ## Testler
 
@@ -76,6 +78,9 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 | `YeterlilikTestleri` | "Yetecek mi?" hesabı ve güvenlik payı, dosyadaki filamente makara önerme, kayıt doğrulama |
 | `BaskiKaydiTestleri` | Baskı kaydında gramların düşmesi, silinince geri eklenmesi, baskı geçmişi |
 | `AyarServisiTestleri` | Güvenlik payı ayarı |
+| `YaziciRaporuTestleri` | Yazıcı raporlarını (MQTT JSON) birleştirme ve okuma: tek ve çift nozul, gerçek X2D raporu, kısmi güncelleme, boşalan AMS yuvası |
+| `YaziciAyarServisiTestleri` | Yazıcı ayarlarının doğrulanması; erişim kodunun şifreli saklanması (DPAPI testleri yalnızca Windows'ta çalışır) |
+| `YaziciBaglantisiTestleri` | MQTT/TLS bağlantısı, hata mesajları (yanlış kod, başka cihazın sertifikası, ulaşılamayan yazıcı), kopunca yeniden bağlanma — bilgisayarın içinde çalışan sahte yazıcıyla (`SahteYazici`) |
 
 ## Proje yapısı
 
@@ -93,9 +98,10 @@ FilamentDeposu/
 │  ├─ PrintJob.cs              Baskı kaydı (model, dosya, plaka, süre, durum, toplam gram)
 │  ├─ PrintJobFilament.cs      Baskıda bir makaradan harcanan filament (baskı + filament satırı)
 │  ├─ AppSetting.cs            Uygulama ayarı (anahtar → değer)
-│  ├─ PrinterConfig.cs         Yazıcı bağlantı ayarları (ileride MQTT için)
+│  ├─ PrinterConfig.cs         Yazıcı bağlantı ayarları (erişim kodu şifreli)
 │  ├─ CatalogEntry.cs          Kullanıcının eklediği marka/malzeme
 │  ├─ FilamentKatalogu.cs      Hazır marka → malzeme listesi ve renk paleti
+│  ├─ YaziciDurumu.cs          Yazıcının canlı durumu (baskı, sıcaklıklar, AMS yuvaları)
 │  └─ YaziciKonumu.cs          Rafta / Harici / AMS A1–D4 konum kuralları
 ├─ Services/
 │  ├─ SpoolService.cs          Makara işlemleri, doğrulama, AMS yuva kuralları, veritabanı yükseltme
@@ -103,20 +109,25 @@ FilamentDeposu/
 │  ├─ BaskiService.cs          Baskı geçmişi, kaydet (gram düş) / sil (geri ekle), "Yetecek mi?" hesabı, makara eşleştirme
 │  ├─ BaskiDosyasiOkuyucu.cs   .gcode.3mf okuyucu (Metadata/slice_info.config)
 │  ├─ AyarService.cs           Ayarlar (güvenlik payı)
-│  └─ BambuStudio.cs           Bambu Studio'yu bulur (kayıt defteri / Program Files) ve dosyayı onunla açar
+│  ├─ BambuStudio.cs           Bambu Studio'yu bulur (kayıt defteri / Program Files) ve dosyayı onunla açar
+│  ├─ YaziciAyarService.cs     Yazıcı bağlantı ayarları; erişim kodunu DPAPI ile şifreler
+│  ├─ YaziciBaglantisi.cs      MQTT/TLS ile yazıcıya bağlanır, raporları dinler, kopunca yeniden bağlanır
+│  └─ YaziciRaporu.cs          Yazıcı raporlarını (JSON) birleştirir ve özetler (tek / çift nozul)
 └─ Forms/
    ├─ FilamentEkleForm.cs      Makara ekle / düzenle penceresi
    ├─ BaskiForm.cs             "Yetecek mi?" ve baskı kaydı penceresi
    ├─ BaskiGecmisiForm.cs      Baskı geçmişi penceresi (baskı silme)
-   ├─ AyarlarForm.cs           Ayarlar penceresi
+   ├─ AyarlarForm.cs           Ayarlar: güvenlik payı ve yazıcı bağlantısı (test et)
    ├─ HexRenkSecici.cs         Açılır hex renk seçici (özel çizim)
    ├─ MakaraOnizleme.cs        Makara kartı (özel çizim)
    ├─ OzetKarti.cs             Özet kartı (özel çizim)
-   └─ RenkKutusu.cs            Yuvarlak renk noktası
+   ├─ RenkKutusu.cs            Yuvarlak renk noktası
+   └─ YaziciSeridi.cs          Ana ekrandaki canlı yazıcı şeridi (özel çizim)
 
 FilamentDeposu.Tests/
 ├─ FilamentDeposu.Tests.csproj MSTest projesi; FilamentDeposu projesine başvurur
 ├─ TestAltyapisi.cs            Her teste geçici veritabanı; eski sürüm şemaları
+├─ SahteYazici.cs             Testler için sahte Bambu yazıcısı (TLS'li küçük MQTT sunucusu)
 └─ *Testleri.cs                Servis başına bir test sınıfı (bkz. Testler)
 ```
 
@@ -130,7 +141,7 @@ Dosya: `filament_takip.db` (programın çalıştığı klasörde). Tablolar:
 | `PrintJobs` | Baskılar: model adı, dosya adı ve tam yolu, plaka no, tahmini süre, toplam tahmini ve harcanan gram, durum (`Running`, `Completed`, `Failed`, `Cancelled`), başlangıç/bitiş. `SpoolId` ilk filament satırının makarasıdır. |
 | `PrintJobFilaments` | Baskı + filament satırları: hangi baskıda hangi makaradan kaç gram (tahmini ve düşülen), dosyadaki filament no, tür ve renk. |
 | `AppSettings` | Ayarlar (`GuvenlikPayiYuzde` → `10`). |
-| `PrinterConfigs` | Yazıcı bağlantı bilgileri (henüz kullanılmıyor). |
+| `PrinterConfigs` | Yazıcı bağlantı bilgileri: IP adresi, seri numarası, erişim kodu (Windows DPAPI ile şifreli; düz metin tutulmaz). Uygulama ilk satırı kullanır. |
 | `CatalogEntries` | Kullanıcının eklediği marka/malzemeler (`Material` boşsa yalnız marka). |
 
 **`Spools.Slot` (konum) değerleri**
@@ -219,19 +230,22 @@ Başarısız / iptal edilen baskıda düşülen gram = tahmini gram × harcanan 
   - [x] Bambu Studio kayıt defterinden ya da `Program Files\Bambu Studio` klasöründen bulunur
   - [x] Dosya yolu yoksa, dosya taşınmışsa ya da Bambu Studio kurulu değilse anlaşılır uyarı
 
-### Aşama 5 — Yazıcıyla canlı bağlantı (MQTT)
+### Aşama 5 — Yazıcıyla canlı bağlantı (MQTT) — bağlantı ve canlı durum ✅
 
-- [ ] 5.1 Yazıcı ayarları penceresi: IP adresi, erişim kodu, seri numarası; bağlantıyı test et düğmesi
-- [ ] 5.2 Erişim kodunu Windows DPAPI ile şifreli sakla (veritabanında düz metin olmasın)
-- [ ] 5.3 Yazıcıda LAN modunu ve Geliştirici Modunu aç (bkz. [Açık kararlar](#açık-kararlar))
-- [ ] 5.4 MQTTnet ile yazıcıya TLS (port 8883) üzerinden bağlan, `device/<seri>/report` konusunu dinle, açılışta tam durum iste
-- [ ] 5.5 Canlı durum kartı: baskı adı, yüzde, kalan süre, katman, nozul/tabla sıcaklığı
+- [x] 5.1 Yazıcı ayarları penceresi: IP adresi, erişim kodu, seri numarası; bağlantıyı test et düğmesi (Ayarlar penceresinde "Yazıcı bağlantısı" bölümü)
+- [x] 5.2 Erişim kodunu Windows DPAPI ile şifreli sakla (veritabanında düz metin olmasın)
+- [x] 5.3 Yazıcı ayarı: durumu okumak için LAN Only / Geliştirici Modu **gerekmiyor**; Bambu'nun yetkilendirme sistemi yalnızca yazıcıya komut göndermeyi kısıtlıyor. Yazıcı bulut modunda kaldı (LAN Only kapalı, Bambu Handy çalışıyor)
+- [x] 5.4 MQTTnet ile yazıcıya TLS (port 8883) üzerinden bağlan, `device/<seri>/report` konusunu dinle, açılışta tam durum iste (dal: `feature/yazici-baglantisi`)
+  - [x] X2D ile denendi: bağlantı testi "Hazır · AMS'de 4/4 yuva dolu"; nozul/tabla sıcaklıkları ve AMS renkleri yazıcıdakiyle aynı
+  - [x] TLS sertifikasındaki ad (CN) seri numarasıyla karşılaştırılır; başka bir cihaza erişim kodu gönderilmez
+  - [x] Yanlış erişim kodunda yeniden denenmez, açıklayıcı hata gösterilir
+- [x] 5.5 Canlı durum kartı: baskı adı, yüzde, kalan süre, katman, nozul/tabla sıcaklığı (ana ekranda özet kartlarının altındaki şerit; AMS ve harici yuvaların renkleri de görünür)
 - [ ] 5.6 **"AMS'den oku":** yazıcının bildirdiği AMS yuvalarındaki tür/renk bilgisini uygulamadaki makaralarla eşleştir, farkları göster
 - [ ] 5.7 Baskı başlayınca otomatik `PrintJob` kaydı aç (durum `Running`); baskı dosyasını yazıcıdan FTPS ile indirip gramları oku (4.3'teki okuyucu)
 - [ ] 5.8 Baskı bitince gramı otomatik düş; iptal/başarısız baskıda ilerleme yüzdesine göre düş
 - [ ] 5.9 Baskı başında filament yetmeyecekse uyarı ver (Windows bildirimi)
 - [ ] 5.10 Sistem tepsisinde arka planda çalışma (pencere kapanınca tepsiye küçülsün)
-- [ ] 5.11 Bağlantı koptuğunda yeniden bağlanma ve durum göstergesi
+- [x] 5.11 Bağlantı koptuğunda yeniden bağlanma ve durum göstergesi (5, 10, 20, 40, sonra 60 sn arayla dener; şeritte renkli durum noktası, bağlantı yokken son veriler soluk)
 
 ### Aşama 6 — Raporlar ve teslim
 
@@ -246,24 +260,28 @@ Başarısız / iptal edilen baskıda düşülen gram = tahmini gram × harcanan 
 
 Bu konular netleşmeden ilgili adımlara geçilmeyecek:
 
-- **Geliştirici Modu / LAN modu:** Yazıcıya doğrudan bağlanmak için gerekiyor; açıldığında yazıcının bulut özellikleri (Bambu Handy ile uzaktan izleme gibi) etkilenebilir. (5.3)
-- **Harici makara sayısı:** X2D için aynı anda kaç harici makara olabilir; şu an "Harici" konumuna sınırsız makara konabiliyor.
+- **Baskı dosyasını yazıcıdan indirme (5.7):** Bambu, FTP'yi Geliştirici Modunun açtığı kanallar arasında sayıyor; LAN Only kapalıyken yazıcının FTPS'ine erişilip erişilemediği 5.7'den önce denenecek.
+- **Harici makara sayısı:** X2D için aynı anda kaç harici makara olabilir; şu an "Harici" konumuna sınırsız makara konabiliyor. (Yazıcı iki harici yuva bildiriyor: 254 ve 255.)
 - **Windows ile başlama:** Uygulama bilgisayar açılınca kendiliğinden başlasın mı? (5.10)
 
 Verilen kararlar:
 
 - **Çok renkli (AMS) baskılar:** bir baskı kaydı + her makara için ayrı filament satırı (`PrintJobFilaments`).
 - **Güvenlik payı:** varsayılan %10, Ayarlar'dan değiştirilebilir (%0–%50).
+- **Yazıcı bağlantısı:** yazıcı bulut modunda kalır (LAN Only kapalı); uygulama yerel MQTT'den yalnızca durumu okur, Geliştirici Modu gerekmez.
 
 ## Geliştirme notları
 
 - **Git çalışma düzeni:** Her yeni özellik kendi dalında (`feature/<kısa-ad>`) geliştirilip o dal push'lanır; `main`'e GitHub'da birleştirilir. Yalnızca o anki görevle ilgili küçük düzeltmeler bulunulan dalda yapılır.
 
-- **Visual Studio tasarımcısı:** Özel çizimli kontroller (`OzetKarti`, `MakaraOnizleme`, `HexRenkSecici`, `RenkKutusu`) kodda oluşturulup tasarımcıdaki boş `Panel`'lere eklenir. Tasarımcı bu kontrolleri `.Designer.cs` içinde tutunca silebiliyor; bu yüzden `.Designer.cs` dosyalarına özel kontrol ya da metot çağrısı eklenmemeli.
+- **Visual Studio tasarımcısı:** Özel çizimli kontroller (`OzetKarti`, `MakaraOnizleme`, `HexRenkSecici`, `RenkKutusu`, `YaziciSeridi`) kodda oluşturulup tasarımcıdaki boş `Panel`'lere eklenir. Tasarımcı bu kontrolleri `.Designer.cs` içinde tutunca silebiliyor; bu yüzden `.Designer.cs` dosyalarına özel kontrol ya da metot çağrısı eklenmemeli.
 - **Özel kontrol özellikleri:** Özel kontrollerde dışarıdan atanabilen her özelliğe `[Browsable(false)]` + `[DesignerSerializationVisibility(Hidden)]` ya da `[DefaultValue(...)]` eklenmeli; yoksa derleme WFO1000 hatası verir.
 - **Renk seçici açılır penceresi:** `popRenkPaneli` tasarımcıda formun sağında görünür; çalışırken yalnızca renk kutusuna tıklayınca açılır.
 - **`System.IO` otomatik gelmez:** Windows Forms projelerinde `System.IO` ve `System.Net.Http` örtük `using` listesinde yoktur. `Path`, `File`, `Stream`, `IOException` kullanan dosyanın başına `using System.IO;` yazılmalı.
 - **Formun ilk sınıf olması:** Visual Studio tasarımcısı bir `.cs` dosyasındaki ilk sınıfı açar. Bu yüzden `BaskiForm.cs` içindeki satır sınıfı (`BaskiFormSatiri`) dosyanın sonundadır; forma yeni sınıf eklerken de formdan sonra yaz.
 - **Veritabanı değişiklikleri:** Modele yeni sütun eklendiğinde `SpoolService.VeritabaniniHazirla()` içine `SutunEkle(...)` satırı eklenmeli; `EnsureCreated` var olan veritabanını güncellemez.
 - **Testler:** Servislere yeni bir kural eklenince `FilamentDeposu.Tests` içindeki ilgili sınıfa test de eklenmeli (veritabanı değişikliğinde `VeritabaniYukseltmeTestleri`). Testler veritabanı yolunu (`AppDbContext.VeritabaniYolu`) her test için geçici bir dosyaya çevirir; bu yol statik olduğundan testler sırayla çalışır (`[assembly: DoNotParallelize]`).
+- **Yazıcı (MQTT):** Bağlantı TLS, port 8883, kullanıcı `bblp`, parola = erişim kodu. Abone olunan konu `device/<seri>/report`; açılışta `device/<seri>/request` konusuna `pushall` gönderilir. Yazıcı sonra yalnızca değişen alanları gönderir; `YaziciRaporu.Birlestir` bunları biriken duruma ekler. Biriken ham durum, veritabanının yanındaki `yazici_son_durum.json` dosyasına yazılır (alan adlarını incelemek için; `bin/` içinde olduğundan git'e girmez).
+- **X2D alanları:** nozullar `device.extruder.info` listesinde (id 0: sağ, id 1: sol; `temp` paketli: alt 16 bit anlık, üst 16 bit hedef sıcaklık), harici makaralar `vir_slot` listesinde (254, 255), AMS ünitesinin bağlı olduğu nozul `info` alanının 8–11. bitlerinde, hazne sıcaklığı `device.ctc`'de. Tek nozullu yazıcılarda `nozzle_temper` ve `vt_tray` kullanılır.
+- **Ayarlar açıkken** yazıcı bağlantısı durdurulur ("Bağlantıyı test et" ikinci bir bağlantı açmasın); pencere kapanınca kayıtlı ayarlarla yeniden bağlanılır.
 - **DevExpress lisansı:** DevExpress ticari bir kütüphanedir. Depoda DevExpress dosyası bulunmaz; projeyi derlemek için geçerli bir lisans ya da deneme sürümü gerekir.

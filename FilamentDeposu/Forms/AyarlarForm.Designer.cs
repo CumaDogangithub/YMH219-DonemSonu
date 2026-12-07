@@ -35,11 +35,27 @@
             lblPay = new DevExpress.XtraEditors.LabelControl();
             spnPay = new DevExpress.XtraEditors.SpinEdit();
             lblPayAciklama = new DevExpress.XtraEditors.LabelControl();
+            pnlYazici = new DevExpress.XtraEditors.PanelControl();
+            lblBolumYazici = new DevExpress.XtraEditors.LabelControl();
+            lblIp = new DevExpress.XtraEditors.LabelControl();
+            txtIp = new DevExpress.XtraEditors.TextEdit();
+            lblSeri = new DevExpress.XtraEditors.LabelControl();
+            txtSeri = new DevExpress.XtraEditors.TextEdit();
+            lblKod = new DevExpress.XtraEditors.LabelControl();
+            txtKod = new DevExpress.XtraEditors.TextEdit();
+            btnTestEt = new DevExpress.XtraEditors.SimpleButton();
+            lblYaziciSonuc = new DevExpress.XtraEditors.LabelControl();
+            lblYaziciAciklama = new DevExpress.XtraEditors.LabelControl();
             btnVazgec = new DevExpress.XtraEditors.SimpleButton();
             btnKaydet = new DevExpress.XtraEditors.SimpleButton();
             ((System.ComponentModel.ISupportInitialize)pnlKart).BeginInit();
             pnlKart.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)spnPay.Properties).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)pnlYazici).BeginInit();
+            pnlYazici.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)txtIp.Properties).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)txtSeri.Properties).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)txtKod.Properties).BeginInit();
             SuspendLayout();
             //
             // lblBaslik
@@ -60,7 +76,7 @@
             lblAciklama.Location = new System.Drawing.Point(24, 50);
             lblAciklama.Name = "lblAciklama";
             lblAciklama.TabIndex = 1;
-            lblAciklama.Text = "Uygulamanın genel ayarları. Yazıcı bağlantısı da ileride buraya eklenecek.";
+            lblAciklama.Text = "Uygulamanın genel ayarları ve yazıcı bağlantısı.";
             //
             // pnlKart
             //
@@ -119,13 +135,126 @@
             lblPayAciklama.TabIndex = 3;
             lblPayAciklama.Text = "Makarada gerekenden bu kadar fazla filament yoksa sonuç \"Sınırda\" olur. Örnek: %10 iken 100 g'lık baskı için 110 g istenir.";
             //
+            // pnlYazici
+            //
+            pnlYazici.Appearance.BackColor = System.Drawing.Color.White;
+            pnlYazici.Appearance.BorderColor = System.Drawing.Color.FromArgb(229, 231, 235);
+            pnlYazici.Appearance.Options.UseBackColor = true;
+            pnlYazici.Appearance.Options.UseBorderColor = true;
+            pnlYazici.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.Simple;
+            pnlYazici.Controls.Add(lblBolumYazici);
+            pnlYazici.Controls.Add(lblIp);
+            pnlYazici.Controls.Add(txtIp);
+            pnlYazici.Controls.Add(lblSeri);
+            pnlYazici.Controls.Add(txtSeri);
+            pnlYazici.Controls.Add(lblKod);
+            pnlYazici.Controls.Add(txtKod);
+            pnlYazici.Controls.Add(btnTestEt);
+            pnlYazici.Controls.Add(lblYaziciSonuc);
+            pnlYazici.Controls.Add(lblYaziciAciklama);
+            pnlYazici.Location = new System.Drawing.Point(20, 204);
+            pnlYazici.Name = "pnlYazici";
+            pnlYazici.Size = new System.Drawing.Size(460, 252);
+            pnlYazici.TabIndex = 3;
+            //
+            // lblBolumYazici
+            //
+            lblBolumYazici.Appearance.Font = new System.Drawing.Font("Segoe UI Semibold", 8F);
+            lblBolumYazici.Appearance.ForeColor = System.Drawing.Color.FromArgb(234, 88, 12);
+            lblBolumYazici.Appearance.Options.UseFont = true;
+            lblBolumYazici.Appearance.Options.UseForeColor = true;
+            lblBolumYazici.Location = new System.Drawing.Point(16, 12);
+            lblBolumYazici.Name = "lblBolumYazici";
+            lblBolumYazici.TabIndex = 0;
+            lblBolumYazici.Text = "YAZICI BAĞLANTISI";
+            //
+            // lblIp
+            //
+            lblIp.Location = new System.Drawing.Point(16, 38);
+            lblIp.Name = "lblIp";
+            lblIp.TabIndex = 1;
+            lblIp.Text = "IP adresi";
+            //
+            // txtIp
+            //
+            txtIp.Location = new System.Drawing.Point(16, 56);
+            txtIp.Name = "txtIp";
+            txtIp.Properties.MaxLength = 15;
+            txtIp.Properties.NullValuePrompt = "ör. 192.168.1.50";
+            txtIp.Size = new System.Drawing.Size(200, 28);
+            txtIp.TabIndex = 2;
+            //
+            // lblSeri
+            //
+            lblSeri.Location = new System.Drawing.Point(232, 38);
+            lblSeri.Name = "lblSeri";
+            lblSeri.TabIndex = 3;
+            lblSeri.Text = "Seri numarası";
+            //
+            // txtSeri
+            //
+            txtSeri.Location = new System.Drawing.Point(232, 56);
+            txtSeri.Name = "txtSeri";
+            txtSeri.Properties.CharacterCasing = System.Windows.Forms.CharacterCasing.Upper;
+            txtSeri.Properties.MaxLength = 32;
+            txtSeri.Size = new System.Drawing.Size(212, 28);
+            txtSeri.TabIndex = 4;
+            //
+            // lblKod
+            //
+            lblKod.Location = new System.Drawing.Point(16, 94);
+            lblKod.Name = "lblKod";
+            lblKod.TabIndex = 5;
+            lblKod.Text = "Erişim kodu";
+            //
+            // txtKod
+            //
+            txtKod.Location = new System.Drawing.Point(16, 112);
+            txtKod.Name = "txtKod";
+            txtKod.Properties.MaxLength = 32;
+            txtKod.Properties.UseSystemPasswordChar = true;
+            txtKod.Size = new System.Drawing.Size(200, 28);
+            txtKod.TabIndex = 6;
+            //
+            // btnTestEt
+            //
+            btnTestEt.Location = new System.Drawing.Point(232, 111);
+            btnTestEt.Name = "btnTestEt";
+            btnTestEt.Size = new System.Drawing.Size(212, 30);
+            btnTestEt.TabIndex = 7;
+            btnTestEt.Text = "Bağlantıyı test et";
+            btnTestEt.Click += btnTestEt_Click;
+            //
+            // lblYaziciSonuc
+            //
+            lblYaziciSonuc.Appearance.Options.UseTextOptions = true;
+            lblYaziciSonuc.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+            lblYaziciSonuc.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
+            lblYaziciSonuc.Location = new System.Drawing.Point(16, 150);
+            lblYaziciSonuc.Name = "lblYaziciSonuc";
+            lblYaziciSonuc.Size = new System.Drawing.Size(428, 44);
+            lblYaziciSonuc.TabIndex = 8;
+            //
+            // lblYaziciAciklama
+            //
+            lblYaziciAciklama.Appearance.ForeColor = System.Drawing.Color.FromArgb(107, 114, 128);
+            lblYaziciAciklama.Appearance.Options.UseForeColor = true;
+            lblYaziciAciklama.Appearance.Options.UseTextOptions = true;
+            lblYaziciAciklama.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+            lblYaziciAciklama.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
+            lblYaziciAciklama.Location = new System.Drawing.Point(16, 198);
+            lblYaziciAciklama.Name = "lblYaziciAciklama";
+            lblYaziciAciklama.Size = new System.Drawing.Size(428, 44);
+            lblYaziciAciklama.TabIndex = 9;
+            lblYaziciAciklama.Text = "Üçü de yazıcının ekranındaki ağ ayarlarında yazar. Erişim kodu bu bilgisayarda şifreli saklanır. Uygulama yazıcıyı yalnızca izler, ona komut göndermez.";
+            //
             // btnVazgec
             //
             btnVazgec.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            btnVazgec.Location = new System.Drawing.Point(268, 208);
+            btnVazgec.Location = new System.Drawing.Point(268, 472);
             btnVazgec.Name = "btnVazgec";
             btnVazgec.Size = new System.Drawing.Size(100, 36);
-            btnVazgec.TabIndex = 3;
+            btnVazgec.TabIndex = 4;
             btnVazgec.Text = "Vazgeç";
             //
             // btnKaydet
@@ -136,10 +265,10 @@
             btnKaydet.Appearance.Options.UseBackColor = true;
             btnKaydet.Appearance.Options.UseFont = true;
             btnKaydet.Appearance.Options.UseForeColor = true;
-            btnKaydet.Location = new System.Drawing.Point(376, 208);
+            btnKaydet.Location = new System.Drawing.Point(376, 472);
             btnKaydet.Name = "btnKaydet";
             btnKaydet.Size = new System.Drawing.Size(104, 36);
-            btnKaydet.TabIndex = 4;
+            btnKaydet.TabIndex = 5;
             btnKaydet.Text = "Kaydet";
             btnKaydet.Click += btnKaydet_Click;
             //
@@ -149,10 +278,11 @@
             AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             CancelButton = btnVazgec;
-            ClientSize = new System.Drawing.Size(500, 262);
+            ClientSize = new System.Drawing.Size(500, 526);
             Controls.Add(lblBaslik);
             Controls.Add(lblAciklama);
             Controls.Add(pnlKart);
+            Controls.Add(pnlYazici);
             Controls.Add(btnVazgec);
             Controls.Add(btnKaydet);
             FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
@@ -166,6 +296,12 @@
             pnlKart.ResumeLayout(false);
             pnlKart.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)spnPay.Properties).EndInit();
+            ((System.ComponentModel.ISupportInitialize)pnlYazici).EndInit();
+            pnlYazici.ResumeLayout(false);
+            pnlYazici.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)txtIp.Properties).EndInit();
+            ((System.ComponentModel.ISupportInitialize)txtSeri.Properties).EndInit();
+            ((System.ComponentModel.ISupportInitialize)txtKod.Properties).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -179,6 +315,17 @@
         private DevExpress.XtraEditors.LabelControl lblPay;
         private DevExpress.XtraEditors.SpinEdit spnPay;
         private DevExpress.XtraEditors.LabelControl lblPayAciklama;
+        private DevExpress.XtraEditors.PanelControl pnlYazici;
+        private DevExpress.XtraEditors.LabelControl lblBolumYazici;
+        private DevExpress.XtraEditors.LabelControl lblIp;
+        private DevExpress.XtraEditors.TextEdit txtIp;
+        private DevExpress.XtraEditors.LabelControl lblSeri;
+        private DevExpress.XtraEditors.TextEdit txtSeri;
+        private DevExpress.XtraEditors.LabelControl lblKod;
+        private DevExpress.XtraEditors.TextEdit txtKod;
+        private DevExpress.XtraEditors.SimpleButton btnTestEt;
+        private DevExpress.XtraEditors.LabelControl lblYaziciSonuc;
+        private DevExpress.XtraEditors.LabelControl lblYaziciAciklama;
         private DevExpress.XtraEditors.SimpleButton btnVazgec;
         private DevExpress.XtraEditors.SimpleButton btnKaydet;
     }
