@@ -14,11 +14,16 @@ namespace FilamentDeposu.Data
         public DbSet<PrintJobFilament> PrintJobFilaments => Set<PrintJobFilament>(); // baskı + filament satırları
         public DbSet<AppSetting> AppSettings => Set<AppSetting>();                // uygulama ayarları
 
+        /// <summary>
+        /// Veritabanı dosyasının yolu. Varsayılan: .exe'nin çalıştığı klasördeki filament_takip.db.
+        /// Testler her test için ayrı bir geçici dosya verir (FilamentDeposu.Tests).
+        /// </summary>
+        public static string VeritabaniYolu { get; set; } =
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "filament_takip.db");
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
-            // .db dosyasını her zaman .exe'nin çalıştığı klasöre oluşturur
-            string dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "filament_takip.db");
-            optionsBuilder.UseSqlite($"Data Source={dbPath}");
+            optionsBuilder.UseSqlite($"Data Source={VeritabaniYolu}");
         }
     }
 }

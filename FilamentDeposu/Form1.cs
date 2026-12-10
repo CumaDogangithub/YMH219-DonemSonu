@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.IO;
 using DevExpress.Utils.Drawing;
 using DevExpress.Utils.Menu;
 using DevExpress.XtraEditors;
@@ -6,6 +7,7 @@ using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
 using DevExpress.XtraGrid.Views.Grid.ViewInfo;
+using FilamentDeposu.Data;
 using FilamentDeposu.Forms;
 using FilamentDeposu.Models;
 using FilamentDeposu.Services;
@@ -28,12 +30,16 @@ namespace FilamentDeposu
         private readonly OzetKarti kartAzKalan = new() { Baslik = "Az kalan", Simge = Tema.SimgeUyari };
         private readonly OzetKarti kartYazicida = new() { Baslik = "Yazıcıda", Simge = Tema.SimgeYazici };
         private readonly MakaraOnizleme onizleme = new() { Cerceve = false };
+        private readonly YaziciSeridi seritYazici = new();
 
         // Excel'e aktarırken "Konum" sütunu (ekranda gizli; Designer'a dokunmamak için kodla eklenir).
         private readonly GridColumn colXKonum = new() { Caption = "Konum", FieldName = "KonumKisa", Name = "colXKonum" };
 
         private readonly SpoolService _makaraServisi = new();
         private readonly BaskiService _baskiServisi = new();
+        private readonly YaziciAyarService _yaziciAyarlari = new();
+        private readonly YaziciBaglantisi _yazici = new();
+        private YaziciDurumu _yaziciDurumu = YaziciDurumu.Ayarlanmadi();
         private List<Spool> _tumMakaralar = new();
         private ListeSuzgeci _suzgec = ListeSuzgeci.Tumu;
         private bool _malzemelerDolduruluyor;
@@ -60,6 +66,19 @@ namespace FilamentDeposu
 
             onizleme.Dock = DockStyle.Fill;
             pnlOnizlemeYeri.Controls.Add(onizleme);
+
+            seritYazici.Dock = DockStyle.Fill;
+            pnlYaziciYeri.Controls.Add(seritYazici);
+            seritYazici.Click += (_, _) => AyarlariAc();
+            seritYazici.AmsTiklandi += (_, _) => AmsOku();
+            _yazici.DurumDegisti += (_, durum) =>
+            {
+                if (IsDisposed)
+                    return;
+                _yaziciDurumu = durum;
+                seritYazici.Durum = durum;
+                AmsFarklariniGoster();
+            };
 
             colXKonum.OptionsColumn.ShowInCustomizationForm = false;
             gridViewMakaralar.Columns.Add(colXKonum);
@@ -123,7 +142,82 @@ namespace FilamentDeposu
             catch (Exception ex)
             {
                 HataGoster("Veritabanı açılamadı", ex);
+                return;
             }
+            YaziciyaBaglan();
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            _yazici.Dispose();
+            base.OnFormClosed(e);
+        }
+
+        // ===============================================================
+        // Yazıcı bağlantısı (MQTT, yalnızca durum okunur)
+        // ===============================================================
+
+        /// <summary>Kayıtlı ayarlarla yazıcıya bağlanır; ayar yoksa şerit "bağlı değil" gösterir.</summary>
+        private void YaziciyaBaglan()
+        {
+            _yazici.Durdur();
+            YaziciAyarlari ayarlar;
+            try
+            {
+                ayarlar = _yaziciAyarlari.Getir();
+            }
+            catch (Exception ex)
+            {
+                seritYazici.Durum = new YaziciDurumu { Baglanti = BaglantiDurumu.Hata, Mesaj = "Yazıcı ayarları okunamadı: " + (ex.InnerException?.Message ?? ex.Message) };
+                return;
+            }
+
+            if (ayarlar.ErisimKoduOkunamadi)
+            {
+                seritYazici.Durum = new YaziciDurumu
+                {
+                    Baglanti = BaglantiDurumu.Hata,
+                    Mesaj = "Kayıtlı erişim kodu bu Windows kullanıcısında çözülemedi. Ayarlar'dan yeniden gir."
+                };
+                return;
+            }
+
+            // Biriken ham durum veritabanının yanına yazılır (yazıcının gönderdiği alanları incelemek için).
+            _yazici.HamDurumDosyasi = Path.Combine(Path.GetDirectoryName(AppDbContext.VeritabaniYolu) ?? string.Empty, "yazici_son_durum.json");
+            _yazici.Baslat(ayarlar);
+        }
+
+        /// <summary>
+        /// Yazıcının AMS yuvalarını uygulamadaki makara konumlarıyla karşılaştırır; uyuşmayanlar şeritte
+        /// işaretlenir. Yazıcıdan her rapor geldiğinde ve makara listesi değiştiğinde çalışır.
+        /// </summary>
+        private void AmsFarklariniGoster()
+        {
+            if (!_yaziciDurumu.VeriVar)
+            {
+                seritYazici.YuvaNotlari = new Dictionary<string, string>();
+                return;
+            }
+
+            seritYazici.YuvaNotlari = AmsKarsilastirma.Karsilastir(_yaziciDurumu.Yuvalar, _tumMakaralar)
+                .Where(k => k.Sorunlu)
+                .ToDictionary(k => k.Konum, k => k.Aciklama);
+        }
+
+        /// <summary>"AMS'den oku" penceresi: farkları gösterir, önerileri uygular.</summary>
+        private void AmsOku()
+        {
+            if (!_yaziciDurumu.VeriVar)
+            {
+                XtraMessageBox.Show(this, "Yazıcıdan henüz AMS bilgisi gelmedi. Yazıcı bağlı mı?", "AMS'den oku",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using var pencere = new AmsOkuForm(_makaraServisi, () => _yaziciDurumu);
+            pencere.ShowDialog(this);
+            if (pencere.DegisiklikYapildi)
+                MakaralariYukle(SeciliMakara()?.Id);
         }
 
         // ===============================================================
@@ -136,6 +230,7 @@ namespace FilamentDeposu
             OzetiGuncelle();
             MalzemeKutusunuDoldur();
             ListeyiGuncelle(odaklanacakId);
+            AmsFarklariniGoster();
         }
 
         private void OzetiGuncelle()
@@ -642,10 +737,26 @@ namespace FilamentDeposu
                 MakaralariYukle(SeciliMakara()?.Id);
         }
 
-        private void btnAyarlar_Click(object sender, EventArgs e)
+        private void btnAyarlar_Click(object sender, EventArgs e) => AyarlariAc();
+
+        /// <summary>
+        /// Ayarlar penceresi. Açıkken yazıcı bağlantısı durdurulur ("Bağlantıyı test et" ikinci bir
+        /// bağlantı açmasın); kapanınca kayıtlı (belki yeni) ayarlarla yeniden bağlanılır.
+        /// </summary>
+        private void AyarlariAc()
         {
-            using var pencere = new AyarlarForm(new AyarService());
-            pencere.ShowDialog(this);
+            _yazici.Durdur();
+            if (seritYazici.Durum.Baglanti is BaglantiDurumu.Bagli or BaglantiDurumu.Baglaniyor)
+                seritYazici.Durum = seritYazici.Durum with { Baglanti = BaglantiDurumu.Koptu, Mesaj = "Ayarlar açıkken bağlantı duraklatıldı" };
+            try
+            {
+                using var pencere = new AyarlarForm(new AyarService(), _yaziciAyarlari);
+                pencere.ShowDialog(this);
+            }
+            finally
+            {
+                YaziciyaBaglan();
+            }
         }
 
         // ===============================================================

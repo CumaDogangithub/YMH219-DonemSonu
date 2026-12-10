@@ -39,6 +39,7 @@
             lblAltBaslik = new DevExpress.XtraEditors.LabelControl();
             lblUygulama = new DevExpress.XtraEditors.LabelControl();
             tlpOzet = new TableLayoutPanel();
+            pnlYaziciYeri = new Panel();
             pnlDetay = new DevExpress.XtraEditors.PanelControl();
             pnlDetayKart = new DevExpress.XtraEditors.PanelControl();
             gridSonBaskilar = new DevExpress.XtraGrid.GridControl();
@@ -238,15 +239,25 @@
             tlpOzet.Size = new Size(1248, 112);
             tlpOzet.TabIndex = 1;
             // 
+            // pnlYaziciYeri
+            // 
+            pnlYaziciYeri.BackColor = Color.Transparent;
+            pnlYaziciYeri.Dock = DockStyle.Top;
+            pnlYaziciYeri.Location = new Point(16, 194);
+            pnlYaziciYeri.Name = "pnlYaziciYeri";
+            pnlYaziciYeri.Padding = new Padding(0, 0, 0, 12);
+            pnlYaziciYeri.Size = new Size(1248, 96);
+            pnlYaziciYeri.TabIndex = 4;
+            // 
             // pnlDetay
             // 
             pnlDetay.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
             pnlDetay.Controls.Add(pnlDetayKart);
             pnlDetay.Dock = DockStyle.Right;
-            pnlDetay.Location = new Point(888, 194);
+            pnlDetay.Location = new Point(888, 290);
             pnlDetay.Name = "pnlDetay";
             pnlDetay.Padding = new Padding(16, 0, 0, 0);
-            pnlDetay.Size = new Size(376, 590);
+            pnlDetay.Size = new Size(376, 554);
             pnlDetay.TabIndex = 3;
             // 
             // pnlDetayKart
@@ -437,10 +448,10 @@
             pnlListe.Controls.Add(gridMakaralar);
             pnlListe.Controls.Add(pnlListeUst);
             pnlListe.Dock = DockStyle.Fill;
-            pnlListe.Location = new Point(16, 194);
+            pnlListe.Location = new Point(16, 290);
             pnlListe.Name = "pnlListe";
             pnlListe.Padding = new Padding(14, 10, 14, 14);
-            pnlListe.Size = new Size(872, 590);
+            pnlListe.Size = new Size(872, 554);
             pnlListe.TabIndex = 2;
             // 
             // gridMakaralar
@@ -646,9 +657,10 @@
             // 
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(1280, 800);
+            ClientSize = new Size(1280, 860);
             Controls.Add(pnlListe);
             Controls.Add(pnlDetay);
+            Controls.Add(pnlYaziciYeri);
             Controls.Add(tlpOzet);
             Controls.Add(pnlBaslik);
             MinimumSize = new Size(1100, 700);
@@ -698,6 +710,7 @@
         private DevExpress.XtraEditors.PanelControl pnlDetayKart;
         private DevExpress.XtraEditors.LabelControl lblDetayBaslik;
         private System.Windows.Forms.Panel pnlOnizlemeYeri;
+        private System.Windows.Forms.Panel pnlYaziciYeri;
         private DevExpress.XtraEditors.LabelControl lblSonBaskilar;
         private DevExpress.XtraGrid.GridControl gridSonBaskilar;
         private DevExpress.XtraGrid.Views.Grid.GridView gridViewSonBaskilar;
