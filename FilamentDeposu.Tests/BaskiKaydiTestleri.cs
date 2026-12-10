@@ -1,4 +1,5 @@
-﻿using FilamentDeposu.Data;
+﻿using System.IO;
+using FilamentDeposu.Data;
 using FilamentDeposu.Models;
 using FilamentDeposu.Services;
 using Microsoft.EntityFrameworkCore;
@@ -131,6 +132,83 @@ namespace FilamentDeposu.Tests
             using var db = new AppDbContext();
             Assert.AreEqual(0, db.PrintJobFilaments.Count(), "filament satırları da silinir");
             Assert.IsFalse(_baskilar.BaskiSil(sonuc.BaskiId), "olmayan baskı");
+        }
+
+        [TestMethod]
+        public void IptalEdilenBaskidaKullanilmayanGramGeriEklenir()
+        {
+            // Yazıcıdan kaydedilen baskı: gramlar baskı başlarken düşülür.
+            BaskiKayitSonucu kayit = _baskilar.BaskiKaydet(Kayit("Kanca", PrintJob.Basiliyor, (_beyaz.Id, 20, 20), (_kirmizi.Id, 10, 10)));
+            Assert.AreEqual(480, MakaraGetir(_beyaz.Id).RemainingWeight, 0.001);
+
+            BaskiKayitSonucu bitis = _baskilar.BaskiyiBitir(kayit.BaskiId, PrintJob.IptalEdildi, 25);
+
+            Assert.AreEqual(7.5, bitis.DusulenGram, 0.001, "%25 kullanıldı");
+            Assert.AreEqual(22.5, bitis.IadeEdilenGram, 0.001, "kullanılmayan %75 geri eklendi");
+            Assert.AreEqual(495, MakaraGetir(_beyaz.Id).RemainingWeight, 0.001);
+            Assert.AreEqual(157.5, MakaraGetir(_kirmizi.Id).RemainingWeight, 0.001);
+            using var db = new AppDbContext();
+            PrintJob b = db.PrintJobs.Include(x => x.Filaments).Single(x => x.Id == kayit.BaskiId);
+            Assert.AreEqual(PrintJob.IptalEdildi, b.Status);
+            Assert.IsNotNull(b.FinishedAt);
+            Assert.AreEqual(7.5, b.ActualUsedGrams, 0.001);
+            CollectionAssert.AreEquivalent(new[] { 5.0, 2.5 }, b.Filaments.Select(f => f.UsedGrams).ToArray());
+        }
+
+        [TestMethod]
+        public void SonucuBilinmeyenBaskidaDusulenGramKalir()
+        {
+            BaskiKayitSonucu kayit = _baskilar.BaskiKaydet(Kayit("Kanca", PrintJob.Basiliyor, (_beyaz.Id, 20, 20)));
+            BaskiKayitSonucu bitis = _baskilar.BaskiyiBitir(kayit.BaskiId, PrintJob.Bilinmiyor, 30);
+
+            Assert.AreEqual(20, bitis.DusulenGram, 0.001);
+            Assert.AreEqual(0, bitis.IadeEdilenGram);
+            Assert.AreEqual(480, MakaraGetir(_beyaz.Id).RemainingWeight, 0.001);
+            Assert.AreEqual("Sonucu bilinmiyor", _baskilar.TumBaskilariGetir().Single().Durum);
+        }
+
+        [TestMethod]
+        public void DusulmemisBasiliyorKaydiTamamlanincaDusulur()
+        {
+            BaskiKayitSonucu kayit = _baskilar.BaskiKaydet(Kayit("Kanca", PrintJob.Basiliyor, (_beyaz.Id, 20, 0)));
+            Assert.AreEqual(500, MakaraGetir(_beyaz.Id).RemainingWeight, 0.001);
+
+            BaskiKayitSonucu bitis = _baskilar.BaskiyiBitir(kayit.BaskiId, PrintJob.Tamamlandi, 100);
+
+            Assert.AreEqual(20, bitis.DusulenGram, 0.001);
+            Assert.AreEqual(480, MakaraGetir(_beyaz.Id).RemainingWeight, 0.001);
+        }
+
+        [TestMethod]
+        public void BitmisBaskiTekrarBitirilemez()
+        {
+            BaskiKayitSonucu kayit = _baskilar.BaskiKaydet(Kayit("Kanca", PrintJob.Basiliyor, (_beyaz.Id, 20, 20)));
+            _baskilar.BaskiyiBitir(kayit.BaskiId, PrintJob.Tamamlandi, 100);
+
+            Assert.ThrowsException<InvalidOperationException>(() => _baskilar.BaskiyiBitir(kayit.BaskiId, PrintJob.Tamamlandi, 100));
+            Assert.ThrowsException<ArgumentException>(() => _baskilar.BaskiyiBitir(kayit.BaskiId, PrintJob.Basiliyor, 100));
+            Assert.AreEqual(480, MakaraGetir(_beyaz.Id).RemainingWeight, 0.001, "gram bir kez düşülür");
+        }
+
+        [TestMethod]
+        public void SilinenBaskininYalnizcaArsivdekiDosyasiSilinir()
+        {
+            string arsivDosyasi = BaskiArsivi.DosyaYolu("Kanca", "123");
+            Directory.CreateDirectory(BaskiArsivi.Klasor);
+            File.WriteAllText(arsivDosyasi, "3mf");
+            string kullaniciDosyasi = Path.Combine(Path.GetDirectoryName(VeritabaniDosyasi)!, "Benim Dosyam.gcode.3mf");
+            File.WriteAllText(kullaniciDosyasi, "3mf");
+
+            YeniBaski otomatik = Kayit("Kanca", PrintJob.Tamamlandi, (_beyaz.Id, 20, 20));
+            otomatik.DosyaYolu = arsivDosyasi;
+            YeniBaski elle = Kayit("Benchy", PrintJob.Tamamlandi, (_beyaz.Id, 10, 10));
+            elle.DosyaYolu = kullaniciDosyasi;
+
+            _baskilar.BaskiSil(_baskilar.BaskiKaydet(otomatik).BaskiId);
+            _baskilar.BaskiSil(_baskilar.BaskiKaydet(elle).BaskiId);
+
+            Assert.IsFalse(File.Exists(arsivDosyasi), "yazıcıdan indirilen dosya baskıyla birlikte silinir");
+            Assert.IsTrue(File.Exists(kullaniciDosyasi), "kullanıcının seçtiği dosyaya dokunulmaz");
         }
 
         [TestMethod]

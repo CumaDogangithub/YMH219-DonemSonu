@@ -43,6 +43,8 @@ namespace FilamentDeposu.Services
         public int TahminiSaniye { get; set; }
         public string Durum { get; set; } = PrintJob.Tamamlandi;
         public string Not { get; set; } = string.Empty;
+        /// <summary>Yazıcıdan otomatik kaydedilen baskının görev numarası; elle girilen baskıda boş.</summary>
+        public string YaziciGorevNo { get; set; } = string.Empty;
         public List<BaskiFilamentGirdisi> Filamentler { get; set; } = new();
     }
 
@@ -50,6 +52,8 @@ namespace FilamentDeposu.Services
     public class BaskiKayitSonucu
     {
         public int BaskiId { get; set; }
+        public double DusulenGram { get; set; }             // makaralardan düşülen toplam gram
+        public double IadeEdilenGram { get; set; }          // baskı yarıda kalınca makaralara geri eklenen gram
         public List<string> AzKalanlar { get; } = new();    // kayıtla birlikte az kalan sınırının altına inen makaralar
         public List<string> Yetmeyenler { get; } = new();   // harcama kalan gramdan fazlaydı (makara 0 g'a indi)
     }
@@ -169,6 +173,7 @@ namespace FilamentDeposu.Services
             PrintJob.Tamamlandi => "Tamamlandı",
             PrintJob.Basarisiz => "Başarısız",
             PrintJob.IptalEdildi => "İptal",
+            PrintJob.Bilinmiyor => "Sonucu bilinmiyor",
             _ => durum
         };
 
@@ -229,6 +234,7 @@ namespace FilamentDeposu.Services
                 EstimatedSeconds = Math.Max(0, b.TahminiSaniye),
                 Status = b.Durum,
                 Note = (b.Not ?? string.Empty).Trim(),
+                PrinterTaskId = (b.YaziciGorevNo ?? string.Empty).Trim(),
                 PrintDate = simdi,
                 FinishedAt = b.Durum == PrintJob.Basiliyor ? null : simdi,
                 SpoolId = b.Filamentler[0].MakaraId,
@@ -249,20 +255,9 @@ namespace FilamentDeposu.Services
             }
             db.PrintJobs.Add(baski);
 
-            var sonuc = new BaskiKayitSonucu();
+            var sonuc = new BaskiKayitSonucu { DusulenGram = baski.ActualUsedGrams };
             foreach (var grup in b.Filamentler.GroupBy(f => f.MakaraId))
-            {
-                Spool makara = makaralar[grup.Key];
-                double harcanan = grup.Sum(f => f.KullanilanGram);
-                double once = makara.RemainingWeight;
-                double sonra = once - harcanan;
-
-                makara.RemainingWeight = Math.Max(0, Math.Round(sonra, 2, MidpointRounding.AwayFromZero));
-                if (sonra < 0)
-                    sonuc.Yetmeyenler.Add($"{makara.DisplayName} ({makara.ColorLabel})");
-                else if (makara.RemainingWeight < Spool.AzKalanSiniriGram && once >= Spool.AzKalanSiniriGram)
-                    sonuc.AzKalanlar.Add($"{makara.DisplayName} ({makara.ColorLabel})");
-            }
+                Dus(makaralar[grup.Key], grup.Sum(f => f.KullanilanGram), sonuc);
 
             db.SaveChanges();
             islem.Commit();
@@ -271,8 +266,130 @@ namespace FilamentDeposu.Services
         }
 
         /// <summary>
+        /// Bitmiş baskının durumunu Başarısız ↔ İptal arasında düzeltir (gramlar değişmez: ikisinde de
+        /// ilerleme yüzdesi kadarı kullanılmış sayılır).
+        /// </summary>
+        public void DurumuDuzelt(int baskiId, string durum)
+        {
+            if (durum is not (PrintJob.Basarisiz or PrintJob.IptalEdildi))
+                throw new ArgumentException("Yalnızca Başarısız ve İptal arasında düzeltilebilir.", nameof(durum));
+
+            using var db = new AppDbContext();
+            PrintJob baski = db.PrintJobs.FirstOrDefault(b => b.Id == baskiId)
+                ?? throw new InvalidOperationException("Baskı kaydı bulunamadı.");
+            if (baski.Status is not (PrintJob.Basarisiz or PrintJob.IptalEdildi))
+                throw new InvalidOperationException("Bu baskının durumu düzeltilemez.");
+            baski.Status = durum;
+            db.SaveChanges();
+        }
+
+        /// <summary>Gramı makaraya geri ekler (makaranın toplam ağırlığını aşmaz).</summary>
+        private static void GeriEkle(Spool makara, double gram) =>
+            makara.RemainingWeight = Math.Min(makara.InitialWeight, Math.Round(makara.RemainingWeight + gram, 2, MidpointRounding.AwayFromZero));
+
+        /// <summary>Harcanan gramı makaradan düşer (0 g'ın altına inmez); az kalan / yetmeyen makarayı sonuca yazar.</summary>
+        private static void Dus(Spool makara, double harcanan, BaskiKayitSonucu sonuc)
+        {
+            double once = makara.RemainingWeight;
+            double sonra = once - harcanan;
+
+            makara.RemainingWeight = Math.Max(0, Math.Round(sonra, 2, MidpointRounding.AwayFromZero));
+            if (sonra < 0)
+                sonuc.Yetmeyenler.Add($"{makara.DisplayName} ({makara.ColorLabel})");
+            else if (makara.RemainingWeight < Spool.AzKalanSiniriGram && once >= Spool.AzKalanSiniriGram)
+                sonuc.AzKalanlar.Add($"{makara.DisplayName} ({makara.ColorLabel})");
+        }
+
+        // ---------------------------------------------------------------
+        // Yazıcıdan otomatik kaydedilen baskılar (Aşama 5.7–5.8)
+        // ---------------------------------------------------------------
+
+        /// <summary>Yazıcının bu görev numarasıyla otomatik kaydedilmiş baskı (filament satırlarıyla); yoksa null.</summary>
+        public PrintJob? YazicidakiBaskiyiBul(string gorevNo)
+        {
+            if (string.IsNullOrWhiteSpace(gorevNo))
+                return null;
+            using var db = new AppDbContext();
+            return db.PrintJobs
+                .AsNoTracking()
+                .Include(b => b.Filaments)
+                .Where(b => b.PrinterTaskId == gorevNo)
+                .OrderByDescending(b => b.Id)
+                .FirstOrDefault();
+        }
+
+        /// <summary>Yazıcıdan otomatik kaydedilmiş, hâlâ "Basılıyor" görünen baskılar.</summary>
+        public List<PrintJob> AcikYaziciBaskilari()
+        {
+            using var db = new AppDbContext();
+            return db.PrintJobs
+                .AsNoTracking()
+                .Where(b => b.Status == PrintJob.Basiliyor && b.PrinterTaskId != "")
+                .OrderBy(b => b.Id)
+                .ToList();
+        }
+
+        /// <summary>
+        /// "Basılıyor" kaydını kapatır. Kullanılan gram: tamamlanan (ve sonucu bilinmeyen) baskıda tahminin tamamı,
+        /// başarısız / iptal edilende tahmin × yüzde. Yazıcıdan kaydedilen baskıda gramlar baskı başlarken
+        /// düşülmüştür; kullanılmayan kısım makaralara geri eklenir (düşülmemiş satırda eksik kısım düşülür).
+        /// Hepsi tek işlemde yapılır.
+        /// </summary>
+        public BaskiKayitSonucu BaskiyiBitir(int baskiId, string durum, double yuzde)
+        {
+            if (durum is not (PrintJob.Tamamlandi or PrintJob.Basarisiz or PrintJob.IptalEdildi or PrintJob.Bilinmiyor))
+                throw new ArgumentException("Baskı sonucu geçersiz.", nameof(durum));
+
+            using var db = new AppDbContext();
+            using var islem = db.Database.BeginTransaction();
+
+            PrintJob baski = db.PrintJobs
+                .Include(b => b.Filaments).ThenInclude(f => f.Spool)
+                .FirstOrDefault(b => b.Id == baskiId)
+                ?? throw new InvalidOperationException("Baskı kaydı bulunamadı.");
+            if (baski.Status != PrintJob.Basiliyor)
+                throw new InvalidOperationException("Bu baskı zaten bitmiş.");
+
+            double oran = durum switch
+            {
+                PrintJob.Tamamlandi or PrintJob.Bilinmiyor => 1,
+                _ => double.IsFinite(yuzde) ? Math.Clamp(yuzde, 0, 100) / 100.0 : 0
+            };
+
+            var sonuc = new BaskiKayitSonucu { BaskiId = baski.Id };
+            Dictionary<int, double> onceki = baski.Filaments.ToDictionary(f => f.Id, f => f.UsedGrams);
+            foreach (PrintJobFilament f in baski.Filaments)
+                f.UsedGrams = Math.Round(f.EstimatedGrams * oran, 2, MidpointRounding.AwayFromZero);
+            foreach (var grup in baski.Filaments.Where(f => f.Spool != null).GroupBy(f => f.SpoolId))
+            {
+                Spool makara = grup.First().Spool!;
+                double fark = Math.Round(grup.Sum(f => f.UsedGrams - onceki[f.Id]), 2, MidpointRounding.AwayFromZero);
+                if (fark > 0)
+                {
+                    Dus(makara, fark, sonuc);
+                }
+                else if (fark < 0)
+                {
+                    GeriEkle(makara, -fark);
+                    sonuc.IadeEdilenGram += -fark;
+                }
+            }
+
+            baski.Status = durum;
+            baski.FinishedAt = DateTime.Now;
+            baski.ActualUsedGrams = Math.Round(baski.Filaments.Sum(f => f.UsedGrams), 2, MidpointRounding.AwayFromZero);
+            sonuc.DusulenGram = baski.ActualUsedGrams;
+            sonuc.IadeEdilenGram = Math.Round(sonuc.IadeEdilenGram, 2, MidpointRounding.AwayFromZero);
+
+            db.SaveChanges();
+            islem.Commit();
+            return sonuc;
+        }
+
+        /// <summary>
         /// Baskı kaydını siler ve o baskıda düşülen gramları makaralara geri ekler
-        /// (makara toplam ağırlığını aşmaz). Kayıt yoksa false döner.
+        /// (makara toplam ağırlığını aşmaz). Dosyası uygulamanın arşivindeyse (yazıcıdan indirildiyse) o da silinir.
+        /// Kayıt yoksa false döner.
         /// </summary>
         public bool BaskiSil(int baskiId)
         {
@@ -286,15 +403,14 @@ namespace FilamentDeposu.Services
                 return false;
 
             foreach (var grup in baski.Filaments.Where(f => f.Spool != null).GroupBy(f => f.SpoolId))
-            {
-                Spool makara = grup.First().Spool!;
-                double geri = grup.Sum(f => f.UsedGrams);
-                makara.RemainingWeight = Math.Min(makara.InitialWeight, Math.Round(makara.RemainingWeight + geri, 2, MidpointRounding.AwayFromZero));
-            }
+                GeriEkle(grup.First().Spool!, grup.Sum(f => f.UsedGrams));
 
             db.PrintJobs.Remove(baski);   // filament satırları da silinir (cascade)
             db.SaveChanges();
             islem.Commit();
+
+            // Yazıcıdan indirilen dosya da silinir; kullanıcının kendi seçtiği dosyaya dokunulmaz.
+            BaskiArsivi.Sil(baski.FilePath);
             return true;
         }
 

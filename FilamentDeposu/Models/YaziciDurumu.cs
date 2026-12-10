@@ -82,6 +82,21 @@
         /// <summary>Yazıcının hata kodu (print_error); 0: hata yok.</summary>
         public long HataKodu { get; init; }
 
+        /// <summary>Baskı görevinin numarası (task_id); bulut baskısında her baskıda farklıdır. Bilinmiyorsa boş.</summary>
+        public string GorevNo { get; init; } = string.Empty;
+        /// <summary>
+        /// Bulut üzerinden gönderilen baskıda baskı dosyasının (.3mf) indirme bağlantısı (url). Bağlantı
+        /// yaklaşık 1 saat geçerlidir; yazıcının kendi belleğinden başlatılan baskıda boş olabilir.
+        /// </summary>
+        public string DosyaBaglantisi { get; init; } = string.Empty;
+        /// <summary>Dosyada basılan plaka (plate_idx, 1'den başlar); bilinmiyorsa null.</summary>
+        public int? PlakaNo { get; init; }
+        /// <summary>
+        /// Dosyadaki her filamentin (1., 2.… sırasıyla) beslendiği yuva: "A1"…"D4", "HT1", "EXT", "EXT2";
+        /// o filament kullanılmıyorsa boş (ams_mapping2).
+        /// </summary>
+        public IReadOnlyList<string> FilamentYuvalari { get; init; } = Array.Empty<string>();
+
         public IReadOnlyList<NozulSicakligi> Nozullar { get; init; } = Array.Empty<NozulSicakligi>();
         public double? Tabla { get; init; }
         public double? TablaHedef { get; init; }

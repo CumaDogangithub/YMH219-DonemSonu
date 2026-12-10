@@ -90,6 +90,7 @@ namespace FilamentDeposu.Tests
                 Assert.AreEqual(0, ilk.PlateIndex);
                 Assert.AreEqual(0, ilk.EstimatedSeconds);
                 Assert.IsNull(ilk.FinishedAt);
+                Assert.AreEqual("", ilk.PrinterTaskId, "eski baskılar elle girilmiş sayılır");
             }
 
             List<BaskiSatiri> gecmis = new BaskiService().TumBaskilariGetir();

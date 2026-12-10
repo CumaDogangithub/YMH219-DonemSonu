@@ -36,3 +36,6 @@ Desktop.ini
 
 # Uygulamanın kaydettiği tanınan metin dosyaları
 taninan_metin_*.txt
+
+# Görev listesi ve geliştirme notları (yalnızca bu bilgisayarda, GitHub'a gönderilmez)
+GOREVLER.md
