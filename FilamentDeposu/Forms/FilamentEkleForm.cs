@@ -40,7 +40,8 @@ namespace FilamentDeposu.Forms
 
         /// <param name="kaynak">Doluysa alanlar bu makaradan doldurulur.</param>
         /// <param name="duzenleme">true: var olan makarayı düzenle; false: yeni makara ekle.</param>
-        public FilamentEkleForm(SpoolService servis, Spool? kaynak, bool duzenleme)
+        /// <param name="konum">Yeni makarada başlangıçta seçili konum (ör. "AMS'den oku"dan gelince "A2").</param>
+        public FilamentEkleForm(SpoolService servis, Spool? kaynak, bool duzenleme, string? konum = null)
         {
             InitializeComponent();
             _servis = servis;
@@ -88,6 +89,9 @@ namespace FilamentDeposu.Forms
                 MalzemeleriDoldur();
             }
 
+            if (!_duzenleme && konum != null)
+                KonumuGoster(konum);
+
             _oncekiToplam = spnToplam.Value;
             KaydiriciyiEsitle();
 
@@ -102,6 +106,11 @@ namespace FilamentDeposu.Forms
                 txtNot.Width = txtNot.Right - spnAdet.Left;
                 txtNot.Left = spnAdet.Left;
                 lblNot.Left = lblAdet.Left;
+            }
+            else if (konum != null && YaziciKonumu.AmsMi(konum))
+            {
+                Text = "Yuvaya Makara Ekle";
+                lblBaslik.Text = $"{YaziciKonumu.KisaAd(konum)} yuvası için yeni makara";
             }
             else if (kaynak != null)
             {

@@ -36,6 +36,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 - **Baskı geçmişi:** tüm baskılar tablo halinde (durum Türkçe; çok renkli baskıda her makaranın rengi görünür). Seçili baskı silinebilir; silinince düşülen gramlar makaralara geri eklenir. **"Bambu Studio'da aç"** düğmesi, baskının `.gcode.3mf` dosyasını Bambu Studio'da açar.
 - **Excel'e aktarma:** makara listesi `.xlsx` olarak dışa aktarılır (marka, malzeme, renk, konum, gramlar, not…).
 - **Yazıcıyla canlı bağlantı:** Ayarlar'a yazıcının IP adresi, seri numarası ve erişim kodu girilince uygulama yazıcıya yerel ağdan (MQTT, TLS) bağlanır. Ana ekrandaki **yazıcı şeridi** baskı durumunu, yüzdeyi, kalan süreyi, katmanı, nozul/tabla sıcaklıklarını ve AMS yuvalarının renklerini canlı gösterir; fareyle yuvanın üstüne gelince malzemesi görünür. Yazıcıya komut gönderilmez, LAN Only modu gerekmez. Erişim kodu Windows DPAPI ile şifreli saklanır; bağlantı koparsa uygulama kendisi yeniden bağlanır.
+- **AMS'den oku:** yazıcı şeridindeki **AMS'den oku** düğmesi, yazıcının AMS yuvalarında bildirdiği tür ve rengi uygulamadaki makaraların konumlarıyla karşılaştırır; düğmede uyuşmayan yuva sayısı yazar, şeritte o yuvaların renginde turuncu nokta çıkar. Pencerede her yuvanın durumu (**Uyuşuyor**, **Farklı**, **Uygulamada yok**, **Yazıcıda boş**) ve önerisi görünür: raftaki uygun makarayı yuvaya koy, yazıcının boş bildirdiği yuvadaki makarayı rafa al ya da uygun makara yoksa o yuva için yeni makara ekle (malzeme ve renk yazıcıdan dolu gelir). Taşıma ve rafa alma önerileri tek tek ya da **Önerileri uygula** ile hep birlikte uygulanır.
 - **Testler:** servisleri arayüzü açmadan deneyen MSTest projesi (`FilamentDeposu.Tests`); her test kendi geçici veritabanıyla çalışır. Ayrıntı: [Testler](#testler).
 
 ## Kullanılan teknolojiler
@@ -81,6 +82,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 | `YaziciRaporuTestleri` | Yazıcı raporlarını (MQTT JSON) birleştirme ve okuma: tek ve çift nozul, gerçek X2D raporu, kısmi güncelleme, boşalan AMS yuvası |
 | `YaziciAyarServisiTestleri` | Yazıcı ayarlarının doğrulanması; erişim kodunun şifreli saklanması (DPAPI testleri yalnızca Windows'ta çalışır) |
 | `YaziciBaglantisiTestleri` | MQTT/TLS bağlantısı, hata mesajları (yanlış kod, başka cihazın sertifikası, ulaşılamayan yazıcı), kopunca yeniden bağlanma — bilgisayarın içinde çalışan sahte yazıcıyla (`SahteYazici`) |
+| `AmsKarsilastirmaTestleri` | "AMS'den oku" karşılaştırması: aynı tür + yakın renk, farklı tür/renk, uygulamada olmayan yuvaya raftaki makarayı önerme, yer değiştiren makaralar, yazıcıda boş yuva ve olmayan AMS ünitesi, önerileri uygulayınca her yuvanın uyuşması |
 
 ## Proje yapısı
 
@@ -112,17 +114,20 @@ FilamentDeposu/
 │  ├─ BambuStudio.cs           Bambu Studio'yu bulur (kayıt defteri / Program Files) ve dosyayı onunla açar
 │  ├─ YaziciAyarService.cs     Yazıcı bağlantı ayarları; erişim kodunu DPAPI ile şifreler
 │  ├─ YaziciBaglantisi.cs      MQTT/TLS ile yazıcıya bağlanır, raporları dinler, kopunca yeniden bağlanır
-│  └─ YaziciRaporu.cs          Yazıcı raporlarını (JSON) birleştirir ve özetler (tek / çift nozul)
+│  ├─ YaziciRaporu.cs          Yazıcı raporlarını (JSON) birleştirir ve özetler (tek / çift nozul)
+│  └─ AmsKarsilastirma.cs      AMS yuvalarını makaralarla karşılaştırır; öneri üretir ve uygular ("AMS'den oku")
 └─ Forms/
    ├─ FilamentEkleForm.cs      Makara ekle / düzenle penceresi
    ├─ BaskiForm.cs             "Yetecek mi?" ve baskı kaydı penceresi
    ├─ BaskiGecmisiForm.cs      Baskı geçmişi penceresi (baskı silme)
    ├─ AyarlarForm.cs           Ayarlar: güvenlik payı ve yazıcı bağlantısı (test et)
+   ├─ AmsOkuForm.cs            "AMS'den oku" penceresi: yuva yuva karşılaştırma ve öneriler
+   ├─ AmsYuvaSatiri.cs         AMS penceresindeki yuva satırı (özel çizim)
    ├─ HexRenkSecici.cs         Açılır hex renk seçici (özel çizim)
    ├─ MakaraOnizleme.cs        Makara kartı (özel çizim)
    ├─ OzetKarti.cs             Özet kartı (özel çizim)
    ├─ RenkKutusu.cs            Yuvarlak renk noktası
-   └─ YaziciSeridi.cs          Ana ekrandaki canlı yazıcı şeridi (özel çizim)
+   └─ YaziciSeridi.cs          Ana ekrandaki canlı yazıcı şeridi ve "AMS'den oku" düğmesi (özel çizim)
 
 FilamentDeposu.Tests/
 ├─ FilamentDeposu.Tests.csproj MSTest projesi; FilamentDeposu projesine başvurur
@@ -230,7 +235,7 @@ Başarısız / iptal edilen baskıda düşülen gram = tahmini gram × harcanan 
   - [x] Bambu Studio kayıt defterinden ya da `Program Files\Bambu Studio` klasöründen bulunur
   - [x] Dosya yolu yoksa, dosya taşınmışsa ya da Bambu Studio kurulu değilse anlaşılır uyarı
 
-### Aşama 5 — Yazıcıyla canlı bağlantı (MQTT) — bağlantı ve canlı durum ✅
+### Aşama 5 — Yazıcıyla canlı bağlantı (MQTT) — bağlantı, canlı durum ve AMS'den oku ✅
 
 - [x] 5.1 Yazıcı ayarları penceresi: IP adresi, erişim kodu, seri numarası; bağlantıyı test et düğmesi (Ayarlar penceresinde "Yazıcı bağlantısı" bölümü)
 - [x] 5.2 Erişim kodunu Windows DPAPI ile şifreli sakla (veritabanında düz metin olmasın)
@@ -240,7 +245,12 @@ Başarısız / iptal edilen baskıda düşülen gram = tahmini gram × harcanan 
   - [x] TLS sertifikasındaki ad (CN) seri numarasıyla karşılaştırılır; başka bir cihaza erişim kodu gönderilmez
   - [x] Yanlış erişim kodunda yeniden denenmez, açıklayıcı hata gösterilir
 - [x] 5.5 Canlı durum kartı: baskı adı, yüzde, kalan süre, katman, nozul/tabla sıcaklığı (ana ekranda özet kartlarının altındaki şerit; AMS ve harici yuvaların renkleri de görünür)
-- [ ] 5.6 **"AMS'den oku":** yazıcının bildirdiği AMS yuvalarındaki tür/renk bilgisini uygulamadaki makaralarla eşleştir, farkları göster
+- [x] 5.6 **"AMS'den oku":** yazıcının bildirdiği AMS yuvalarındaki tür/renk bilgisini uygulamadaki makaralarla eşleştir, farkları göster (dal: `feature/ams-oku`)
+  - [x] Şeritte **AMS'den oku** düğmesi (uyuşmayan yuva sayısı); uyuşmayan yuvaların renginde turuncu nokta, fareyle üstüne gelince farkın açıklaması
+  - [x] Pencerede yuva yuva: yazıcıdaki filament, uygulamadaki makara, durum ve öneri (yuvaya koy / rafa al / makara ekle)
+  - [x] "Makara ekle", makara ekleme penceresini o yuva seçili, yazıcıdaki malzeme ve renkle dolu açar
+  - [x] X2D ile denendi (yalnızca görüntüleme): A4 uyuşuyor; A1 (PA-CF) ve A2 (mavi PLA) uygulamada yok; A3'te yalnızca renk farklı (yazıcıda açık gri, uygulamada beyaz), yazıcıdaki rengi düzeltme hatırlatılıyor
+  - [x] Visual Studio'da Test Gezgini'nden çalıştırıldı: 155 testin hepsi geçti
 - [ ] 5.7 Baskı başlayınca otomatik `PrintJob` kaydı aç (durum `Running`); baskı dosyasını yazıcıdan FTPS ile indirip gramları oku (4.3'teki okuyucu)
 - [ ] 5.8 Baskı bitince gramı otomatik düş; iptal/başarısız baskıda ilerleme yüzdesine göre düş
 - [ ] 5.9 Baskı başında filament yetmeyecekse uyarı ver (Windows bildirimi)
@@ -283,5 +293,6 @@ Verilen kararlar:
 - **Testler:** Servislere yeni bir kural eklenince `FilamentDeposu.Tests` içindeki ilgili sınıfa test de eklenmeli (veritabanı değişikliğinde `VeritabaniYukseltmeTestleri`). Testler veritabanı yolunu (`AppDbContext.VeritabaniYolu`) her test için geçici bir dosyaya çevirir; bu yol statik olduğundan testler sırayla çalışır (`[assembly: DoNotParallelize]`).
 - **Yazıcı (MQTT):** Bağlantı TLS, port 8883, kullanıcı `bblp`, parola = erişim kodu. Abone olunan konu `device/<seri>/report`; açılışta `device/<seri>/request` konusuna `pushall` gönderilir. Yazıcı sonra yalnızca değişen alanları gönderir; `YaziciRaporu.Birlestir` bunları biriken duruma ekler. Biriken ham durum, veritabanının yanındaki `yazici_son_durum.json` dosyasına yazılır (alan adlarını incelemek için; `bin/` içinde olduğundan git'e girmez).
 - **X2D alanları:** nozullar `device.extruder.info` listesinde (id 0: sağ, id 1: sol; `temp` paketli: alt 16 bit anlık, üst 16 bit hedef sıcaklık), harici makaralar `vir_slot` listesinde (254, 255), AMS ünitesinin bağlı olduğu nozul `info` alanının 8–11. bitlerinde, hazne sıcaklığı `device.ctc`'de. Tek nozullu yazıcılarda `nozzle_temper` ve `vt_tray` kullanılır.
+- **AMS karşılaştırması (`AmsKarsilastirma`):** Yalnızca AMS yuvaları (A1–D4) karşılaştırılır; harici makaralar (bilgisi yazıcıda elle girilir) ve uygulamada konumu olmayan AMS HT yuvaları karşılaştırılmaz. Tür eşleşmesi "Yetecek mi?" eşleştirmesindeki tür puanıyla yapılır; renkler RGB uzaklığı 60 ve altındaysa aynı sayılır (renk bildirilmeyen yuvada yalnızca türe bakılır). Öneri adayları raftaki/haricideki makaralar ile uygulamada yanlış yuvada görünen makaralardır (bunlara küçük bir öncelik verilir); her yuvaya puanı en yüksek aday atanır, renk uzaklığı 100'ü geçen makara önerilmez. Yalnızca renk farklıysa makaraya dokunulmaz (RFID'siz makarada AMS rengi yazıcıda elle seçilir). **Önerileri uygula** önce taşımaları, sonra rafa almaları yapar; yeni makara ekleme kullanıcıya bırakılır.
 - **Ayarlar açıkken** yazıcı bağlantısı durdurulur ("Bağlantıyı test et" ikinci bir bağlantı açmasın); pencere kapanınca kayıtlı ayarlarla yeniden bağlanılır.
 - **DevExpress lisansı:** DevExpress ticari bir kütüphanedir. Depoda DevExpress dosyası bulunmaz; projeyi derlemek için geçerli bir lisans ya da deneme sürümü gerekir.

@@ -16,12 +16,17 @@ namespace FilamentDeposu.Forms
         private const int SicaklikGenisligi = 176;
         private const int YuvaGenisligi = 38;
         private const int EnFazlaYuva = 10;
+        private const int AmsDugmesiGenisligi = 96;
 
         private YaziciDurumu _durum = YaziciDurumu.Ayarlanmadi();
         private readonly ToolTip _ipucu = new() { InitialDelay = 250, ReshowDelay = 100 };
         private readonly List<(Rectangle Alan, string Metin)> _ipucuAlanlari = new();
         private string? _gosterilenIpucu;
         private bool _fareUstunde;
+        private IReadOnlyDictionary<string, string> _yuvaNotlari = new Dictionary<string, string>();
+        private Rectangle _amsAlani;
+        private bool _amsUstunde;
+        private Point _sonBasilan;
 
         public YaziciSeridi()
         {
@@ -40,6 +45,22 @@ namespace FilamentDeposu.Forms
             set
             {
                 _durum = value ?? YaziciDurumu.Ayarlanmadi();
+                Invalidate();
+            }
+        }
+
+        /// <summary>"AMS'den oku" bölümüne (yuvalar ya da düğme) tıklandı. Şeridin geri kalanı Click tetikler.</summary>
+        public event EventHandler? AmsTiklandi;
+
+        /// <summary>Uygulamayla uyuşmayan AMS yuvaları: konum → açıklama (Form1 her raporda günceller).</summary>
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public IReadOnlyDictionary<string, string> YuvaNotlari
+        {
+            get => _yuvaNotlari;
+            set
+            {
+                _yuvaNotlari = value ?? new Dictionary<string, string>();
                 Invalidate();
             }
         }
@@ -68,13 +89,35 @@ namespace FilamentDeposu.Forms
         {
             base.OnMouseLeave(e);
             _fareUstunde = false;
+            _amsUstunde = false;
             IpucunuGizle();
             Invalidate();
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            _sonBasilan = e.Location;
+        }
+
+        protected override void OnClick(EventArgs e)
+        {
+            if (!_amsAlani.IsEmpty && _amsAlani.Contains(_sonBasilan))
+                AmsTiklandi?.Invoke(this, EventArgs.Empty);
+            else
+                base.OnClick(e);
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
+            bool amsUstunde = _amsAlani.Contains(e.Location);
+            if (amsUstunde != _amsUstunde)
+            {
+                _amsUstunde = amsUstunde;
+                Invalidate();
+            }
+
             string? metin = _ipucuAlanlari.FirstOrDefault(a => a.Alan.Contains(e.Location)).Metin;
             if (metin == _gosterilenIpucu)
                 return;
@@ -105,6 +148,7 @@ namespace FilamentDeposu.Forms
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
             _ipucuAlanlari.Clear();
+            _amsAlani = Rectangle.Empty;
 
             var kart = new Rectangle(1, 1, Width - 3, Height - 3);
             Tema.YuvarlakDoldur(g, Color.White, kart, S(10));
@@ -122,14 +166,24 @@ namespace FilamentDeposu.Forms
                 return;
             }
 
-            // Sağdan sola: yuvalar, sıcaklıklar; kalan genişlik baskıya
+            // Sağdan sola: "AMS'den oku" düğmesi, yuvalar, sıcaklıklar; kalan genişlik baskıya
             int yuvaSayisi = Math.Min(Durum.Yuvalar.Count, EnFazlaYuva);
+            bool amsVar = Durum.Yuvalar.Any(y => !y.Harici) || YuvaNotlari.Count > 0;
+            if (amsVar)
+            {
+                var dugme = new Rectangle(sag - S(AmsDugmesiGenisligi), (Height - S(46)) / 2, S(AmsDugmesiGenisligi), S(46));
+                AmsDugmesiCiz(g, dugme);
+                _amsAlani = dugme;
+                sag = dugme.Left - S(12);
+            }
             if (yuvaSayisi > 0)
             {
                 int genislik = YuvalarGenisligi(yuvaSayisi);
                 var alan = new Rectangle(sag - genislik, 0, genislik, Height);
                 AyiriciCiz(g, alan.Left - S(14));
                 YuvalariCiz(g, alan, yuvaSayisi);
+                if (amsVar)
+                    _amsAlani = Rectangle.Union(_amsAlani, alan);
                 sag = alan.Left - S(28);
             }
 
@@ -348,6 +402,26 @@ namespace FilamentDeposu.Forms
             return yuvaSayisi * S(YuvaGenisligi) + (araVar ? S(10) : 0);
         }
 
+        /// <summary>"AMS'den oku" düğmesi: fark varsa sayısı (turuncu), yoksa "Uyuşuyor" (yeşil).</summary>
+        private void AmsDugmesiCiz(Graphics g, Rectangle r)
+        {
+            int fark = YuvaNotlari.Count;
+            Tema.YuvarlakDoldur(g, fark > 0 ? Tema.SinirdaAcik : Tema.AcikZemin, r, S(8));
+            if (_amsUstunde)
+                Tema.YuvarlakCiz(g, Tema.Vurgu, 1f, r, S(8));
+
+            using var koyu = new SolidBrush(Tema.KoyuYazi);
+            using var kalin = new Font(Tema.Kucuk, FontStyle.Bold);
+            g.DrawString("AMS'den oku", kalin, koyu, new Rectangle(r.X, r.Y + S(5), r.Width, S(18)), Tema.Ortali);
+            using var durumRengi = new SolidBrush(fark > 0 ? Tema.Sinirda : Tema.BasariKoyu);
+            g.DrawString(fark > 0 ? $"{fark} fark" : "Uyuşuyor", Tema.Kucuk, durumRengi,
+                new Rectangle(r.X, r.Y + S(23), r.Width, S(18)), Tema.Ortali);
+
+            _ipucuAlanlari.Add((r, fark > 0
+                ? "AMS yuvaları uygulamadaki makaralarla uyuşmuyor. Ayrıntı ve düzeltme için tıkla."
+                : "AMS yuvaları uygulamadaki makaralarla uyuşuyor. Ayrıntı için tıkla."));
+        }
+
         /// <summary>Sağ bölüm: her yuva için renk karesi ve altında adı. Kullanılan yuvanın çevresi turuncu.</summary>
         private void YuvalariCiz(Graphics g, Rectangle alan, int yuvaSayisi)
         {
@@ -378,10 +452,22 @@ namespace FilamentDeposu.Forms
                 if (yuva.Kullaniliyor)
                     Tema.YuvarlakCiz(g, Tema.Vurgu, Math.Max(2f, S(2)), Rectangle.Inflate(r, S(3), S(3)), S(8));
 
+                // Uygulamayla uyuşmayan yuvanın köşesinde turuncu nokta
+                _yuvaNotlari.TryGetValue(yuva.Konum, out string? not);
+                if (not != null)
+                {
+                    int cap = S(10);
+                    var nokta = new Rectangle(r.Right - cap / 2 - S(1), r.Top - cap / 2 + S(1), cap, cap);
+                    using (var beyaz = new SolidBrush(Color.White))
+                        g.FillEllipse(beyaz, Rectangle.Inflate(nokta, S(2), S(2)));
+                    using var turuncu = new SolidBrush(Tema.Sinirda);
+                    g.FillEllipse(turuncu, nokta);
+                }
+
                 string ad = yuva.Harici ? (yuva.Konum == "EXT2" ? "H2" : "H") : yuva.Ad;
                 g.DrawString(ad, Tema.Kucuk, gri, new Rectangle(hucre.X, r.Bottom + S(4), hucre.Width, S(16)), Tema.Ortali);
 
-                _ipucuAlanlari.Add((hucre, YuvaIpucu(yuva)));
+                _ipucuAlanlari.Add((hucre, YuvaIpucu(yuva) + (not != null ? "\n" + not : string.Empty)));
                 x += hucre.Width;
             }
         }

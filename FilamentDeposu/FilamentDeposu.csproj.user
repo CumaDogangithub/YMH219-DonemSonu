@@ -4,6 +4,12 @@
     <Compile Update="Form1.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Update="Forms\AmsOkuForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\AmsYuvaSatiri.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Update="Forms\AyarlarForm.cs">
       <SubType>Form</SubType>
     </Compile>

@@ -39,6 +39,7 @@ namespace FilamentDeposu
         private readonly BaskiService _baskiServisi = new();
         private readonly YaziciAyarService _yaziciAyarlari = new();
         private readonly YaziciBaglantisi _yazici = new();
+        private YaziciDurumu _yaziciDurumu = YaziciDurumu.Ayarlanmadi();
         private List<Spool> _tumMakaralar = new();
         private ListeSuzgeci _suzgec = ListeSuzgeci.Tumu;
         private bool _malzemelerDolduruluyor;
@@ -69,10 +70,14 @@ namespace FilamentDeposu
             seritYazici.Dock = DockStyle.Fill;
             pnlYaziciYeri.Controls.Add(seritYazici);
             seritYazici.Click += (_, _) => AyarlariAc();
+            seritYazici.AmsTiklandi += (_, _) => AmsOku();
             _yazici.DurumDegisti += (_, durum) =>
             {
-                if (!IsDisposed)
-                    seritYazici.Durum = durum;
+                if (IsDisposed)
+                    return;
+                _yaziciDurumu = durum;
+                seritYazici.Durum = durum;
+                AmsFarklariniGoster();
             };
 
             colXKonum.OptionsColumn.ShowInCustomizationForm = false;
@@ -182,6 +187,39 @@ namespace FilamentDeposu
             _yazici.Baslat(ayarlar);
         }
 
+        /// <summary>
+        /// Yazıcının AMS yuvalarını uygulamadaki makara konumlarıyla karşılaştırır; uyuşmayanlar şeritte
+        /// işaretlenir. Yazıcıdan her rapor geldiğinde ve makara listesi değiştiğinde çalışır.
+        /// </summary>
+        private void AmsFarklariniGoster()
+        {
+            if (!_yaziciDurumu.VeriVar)
+            {
+                seritYazici.YuvaNotlari = new Dictionary<string, string>();
+                return;
+            }
+
+            seritYazici.YuvaNotlari = AmsKarsilastirma.Karsilastir(_yaziciDurumu.Yuvalar, _tumMakaralar)
+                .Where(k => k.Sorunlu)
+                .ToDictionary(k => k.Konum, k => k.Aciklama);
+        }
+
+        /// <summary>"AMS'den oku" penceresi: farkları gösterir, önerileri uygular.</summary>
+        private void AmsOku()
+        {
+            if (!_yaziciDurumu.VeriVar)
+            {
+                XtraMessageBox.Show(this, "Yazıcıdan henüz AMS bilgisi gelmedi. Yazıcı bağlı mı?", "AMS'den oku",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using var pencere = new AmsOkuForm(_makaraServisi, () => _yaziciDurumu);
+            pencere.ShowDialog(this);
+            if (pencere.DegisiklikYapildi)
+                MakaralariYukle(SeciliMakara()?.Id);
+        }
+
         // ===============================================================
         // Yükleme, özet kartları ve süzgeçler
         // ===============================================================
@@ -192,6 +230,7 @@ namespace FilamentDeposu
             OzetiGuncelle();
             MalzemeKutusunuDoldur();
             ListeyiGuncelle(odaklanacakId);
+            AmsFarklariniGoster();
         }
 
         private void OzetiGuncelle()
