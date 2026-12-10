@@ -24,6 +24,8 @@ namespace FilamentDeposu.Forms
         private string? _gosterilenIpucu;
         private bool _fareUstunde;
         private IReadOnlyDictionary<string, string> _yuvaNotlari = new Dictionary<string, string>();
+        private string _kayitNotu = string.Empty;
+        private string _kayitAyrintisi = string.Empty;
         private Rectangle _amsAlani;
         private bool _amsUstunde;
         private Point _sonBasilan;
@@ -61,6 +63,32 @@ namespace FilamentDeposu.Forms
             set
             {
                 _yuvaNotlari = value ?? new Dictionary<string, string>();
+                Invalidate();
+            }
+        }
+
+        /// <summary>Baskının otomatik kaydının kısa durumu ("48,18 g düşüldü", "28,91 g geri eklendi"); yoksa boş.</summary>
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public string KayitNotu
+        {
+            get => _kayitNotu;
+            set
+            {
+                _kayitNotu = value ?? string.Empty;
+                Invalidate();
+            }
+        }
+
+        /// <summary>Kayıt notunun ayrıntısı; fareyle baskı bölümünün üstüne gelince görünür.</summary>
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public string KayitAyrintisi
+        {
+            get => _kayitAyrintisi;
+            set
+            {
+                _kayitAyrintisi = value ?? string.Empty;
                 Invalidate();
             }
         }
@@ -295,6 +323,10 @@ namespace FilamentDeposu.Forms
             using var koyu = new SolidBrush(Tema.KoyuYazi);
             using var gri = new SolidBrush(Tema.GriYazi);
 
+            string ipucu = KayitAyrintisi.Length > 0 ? KayitAyrintisi : KayitNotu;
+            if (ipucu.Length > 0)
+                _ipucuAlanlari.Add((alan, ipucu));
+
             if (!Durum.BaskiSuruyor)
             {
                 bool sonuc = Durum.BaskiDurumu is "FINISH" or "FAILED" && Durum.BaskiAdi.Length > 0;
@@ -309,7 +341,10 @@ namespace FilamentDeposu.Forms
                 };
                 int x = EtiketCiz(g, Durum.BaskiDurumuMetni, yaziRengi, zemin, alan.X, alan.Y + S(42));
                 if (Durum.HataKodu != 0)
-                    HataKoduCiz(g, new Rectangle(x + S(8), alan.Y + S(42), Math.Max(0, alan.Right - x - S(8)), S(22)));
+                    x = HataKoduCiz(g, new Rectangle(x + S(8), alan.Y + S(42), Math.Max(0, alan.Right - x - S(8)), S(22)));
+                if (sonuc && KayitNotu.Length > 0)
+                    g.DrawString(KayitNotu, Tema.Kucuk, gri,
+                        new Rectangle(x + S(8), alan.Y + S(42), Math.Max(0, alan.Right - x - S(8)), S(22)), Tema.SolOrta);
                 return;
             }
 
@@ -342,13 +377,18 @@ namespace FilamentDeposu.Forms
             }
             if (Durum.Katman is int katman && Durum.ToplamKatman is int toplam && toplam > 0)
                 parcalar.Add($"Katman {katman}/{toplam}");
+            if (KayitNotu.Length > 0)
+                parcalar.Add(KayitNotu);
             g.DrawString(string.Join(" · ", parcalar), Tema.Kucuk, gri, new Rectangle(alan.X, alan.Y + S(48), alan.Width, S(22)), Tema.SolOrta);
         }
 
-        private void HataKoduCiz(Graphics g, Rectangle alan)
+        /// <summary>Hata kodunu yazar; yazının sağ kenarını döner.</summary>
+        private int HataKoduCiz(Graphics g, Rectangle alan)
         {
             using var kirmizi = new SolidBrush(Tema.Uyari);
-            g.DrawString($"Hata kodu {Durum.HataKodu:X8}", Tema.Kucuk, kirmizi, alan, Tema.SolOrta);
+            string metin = $"Hata kodu {Durum.HataKodu:X8}";
+            g.DrawString(metin, Tema.Kucuk, kirmizi, alan, Tema.SolOrta);
+            return Math.Min(alan.Right, alan.X + (int)Math.Ceiling(g.MeasureString(metin, Tema.Kucuk).Width));
         }
 
         /// <summary>"1 sa 12 dk", "45 dk".</summary>

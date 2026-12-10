@@ -56,6 +56,8 @@ namespace FilamentDeposu.Services
             SutunEkle(db, "PrintJobs", baskiSutunlari, "PlateIndex", "INTEGER NOT NULL DEFAULT 0");
             SutunEkle(db, "PrintJobs", baskiSutunlari, "EstimatedSeconds", "INTEGER NOT NULL DEFAULT 0");
             SutunEkle(db, "PrintJobs", baskiSutunlari, "Note", "TEXT NOT NULL DEFAULT ''");
+            // Yazıcıdan otomatik kaydedilen baskının görev numarası (Aşama 5.7); elle girilen baskılarda boş.
+            SutunEkle(db, "PrintJobs", baskiSutunlari, "PrinterTaskId", "TEXT NOT NULL DEFAULT ''");
 
             // Baskı + filament satırları. Tablo yeni oluşturulduysa eski baskılar tek satırlık kayda çevrilir.
             bool satirTablosuYeni = !TabloVar(db, "PrintJobFilaments");

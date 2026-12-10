@@ -18,6 +18,9 @@ namespace FilamentDeposu.Services
         /// <summary>tray_now değerleri: yuva yok / harici makara.</summary>
         private const int YuvaYok = 255;
 
+        /// <summary>Harici makaranın sanal yuva numarası (tek nozulda vt_tray, çift nozulda vir_slot'taki ilk harici).</summary>
+        private const int HariciYuva = 254;
+
         /// <summary>
         /// Gelen mesajın "print" bölümünü biriken duruma ekler.
         /// Mesaj JSON değilse ya da "print" bölümü yoksa (ör. sürüm bilgisi cevabı) false döner.
@@ -105,12 +108,83 @@ namespace FilamentDeposu.Services
                 Katman = Tam(p["layer_num"]),
                 ToplamKatman = Tam(p["total_layer_num"]),
                 HataKodu = Uzun(p["print_error"]) ?? 0,
+                GorevNo = GorevNumarasi(p),
+                DosyaBaglantisi = Metin(p["url"]),
+                PlakaNo = Tam(p["plate_idx"]),
+                FilamentYuvalari = FilamentYuvalari(p),
                 Nozullar = Nozullar(p),
                 Tabla = Ondalik(p["bed_temper"]),
                 TablaHedef = Ondalik(p["bed_target_temper"]),
                 Hazne = Ondalik(p["chamber_temper"]) ?? PaketliAnlik(p.SelectToken("device.ctc.info.temp")),
                 Yuvalar = Yuvalar(p)
             };
+        }
+
+        // ---------------------------------------------------------------
+        // Baskı görevi: numara ve dosyadaki filamentlerin yuvaları
+        // ---------------------------------------------------------------
+
+        /// <summary>
+        /// Görev numarası: task_id; yoksa subtask_id ya da job_id. Yazıcı görev yokken "0" gönderebilir,
+        /// o zaman boş döner.
+        /// </summary>
+        private static string GorevNumarasi(JObject p)
+        {
+            foreach (string alan in new[] { "task_id", "subtask_id", "job_id" })
+            {
+                string deger = Metin(p[alan]);
+                if (deger.Length > 0 && deger != "0" && deger != "-1")
+                    return deger;
+            }
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Dosyadaki filamentlerin (1., 2.… sırasıyla) beslendiği yuvalar.
+        /// Yeni yazıcılar "ams_mapping2" gönderir: [{"ams_id": 0, "slot_id": 3}, {"ams_id": 255, "slot_id": 0}, …].
+        /// Eski biçim "ams_mapping": [3, 254, -1] (ünite × 4 + yuva; 254 harici makara; -1 kullanılmıyor).
+        /// </summary>
+        private static List<string> FilamentYuvalari(JObject p)
+        {
+            var yuvalar = new List<string>();
+            if (p["ams_mapping2"] is JArray yeni && yeni.Count > 0)
+            {
+                foreach (JToken eslesme in yeni)
+                {
+                    int? ams = eslesme is JObject o ? Tam(o["ams_id"]) : null;
+                    int? yuva = eslesme is JObject o2 ? Tam(o2["slot_id"]) : null;
+                    yuvalar.Add(ams is int a && yuva is int y ? EslemeKonumu(a, y) : string.Empty);
+                }
+                return yuvalar;
+            }
+
+            if (p["ams_mapping"] is JArray eski)
+            {
+                foreach (JToken eslesme in eski)
+                {
+                    yuvalar.Add(Tam(eslesme) switch
+                    {
+                        int n and >= 0 and < 16 => AmsKonumu(n / YaziciKonumu.UniteBasinaYuva, n % YaziciKonumu.UniteBasinaYuva),
+                        HariciYuva => YaziciKonumu.Harici,
+                        _ => string.Empty
+                    });
+                }
+            }
+            return yuvalar;
+        }
+
+        /// <summary>
+        /// ams_mapping2'deki (ams_id, slot_id) → konum kodu: 0–3 → "A1"…"D4", 128+ → "HT1"…,
+        /// 254 → "EXT" (harici makara), 255 → "EXT2" (ikinci harici makara). 255/255: filament kullanılmıyor (boş).
+        /// Harici numaraları yazıcının vir_slot listesindeki numaralarla aynıdır.
+        /// </summary>
+        public static string EslemeKonumu(int ams, int yuva)
+        {
+            if (ams == HariciYuva)
+                return YaziciKonumu.Harici;
+            if (ams == YuvaYok)
+                return yuva == YuvaYok ? string.Empty : "EXT2";
+            return AmsKonumu(ams, yuva);
         }
 
         // ---------------------------------------------------------------
@@ -186,9 +260,9 @@ namespace FilamentDeposu.Services
             else if (p["vt_tray"] is JObject vt)
                 hariciler.Add(vt);
 
-            foreach (JObject harici in hariciler.OrderBy(h => Tam(h["id"]) ?? 254))
+            foreach (JObject harici in hariciler.OrderBy(h => Tam(h["id"]) ?? HariciYuva))
             {
-                int id = Tam(harici["id"]) ?? 254;
+                int id = Tam(harici["id"]) ?? HariciYuva;
                 string konum = id == YuvaYok ? "EXT2" : YaziciKonumu.Harici;
                 yuvalar.Add(Yuva(harici, konum, harici: true, nozul: null, kullanilan == id && id != YuvaYok));
             }

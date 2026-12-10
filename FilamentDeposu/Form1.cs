@@ -2,6 +2,7 @@
 using System.IO;
 using DevExpress.Utils.Drawing;
 using DevExpress.Utils.Menu;
+using DevExpress.XtraBars.Alerter;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
@@ -39,6 +40,9 @@ namespace FilamentDeposu
         private readonly BaskiService _baskiServisi = new();
         private readonly YaziciAyarService _yaziciAyarlari = new();
         private readonly YaziciBaglantisi _yazici = new();
+        private readonly OtomatikBaskiTakibi _otomatikKayit;
+        private readonly AlertControl _bildirim = new() { AutoFormDelay = 10000, AutoHeight = true };
+        private Image? _bildirimLogosu;
         private YaziciDurumu _yaziciDurumu = YaziciDurumu.Ayarlanmadi();
         private List<Spool> _tumMakaralar = new();
         private ListeSuzgeci _suzgec = ListeSuzgeci.Tumu;
@@ -47,6 +51,8 @@ namespace FilamentDeposu
         public Form1()
         {
             InitializeComponent();
+            _otomatikKayit = new OtomatikBaskiTakibi(_baskiServisi, _makaraServisi, BaskiArsivi.IndirAsync);
+            _otomatikKayit.Bildirim += (_, bildirim) => BaskiBildirimiGoster(bildirim);
             OzelKontrolleriEkle();
             GorunumuAyarla();
         }
@@ -78,6 +84,7 @@ namespace FilamentDeposu
                 _yaziciDurumu = durum;
                 seritYazici.Durum = durum;
                 AmsFarklariniGoster();
+                BaskiyiTakipEt(durum);
             };
 
             colXKonum.OptionsColumn.ShowInCustomizationForm = false;
@@ -150,6 +157,7 @@ namespace FilamentDeposu
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             _yazici.Dispose();
+            _bildirim.Dispose();
             base.OnFormClosed(e);
         }
 
@@ -202,6 +210,43 @@ namespace FilamentDeposu
             seritYazici.YuvaNotlari = AmsKarsilastirma.Karsilastir(_yaziciDurumu.Yuvalar, _tumMakaralar)
                 .Where(k => k.Sorunlu)
                 .ToDictionary(k => k.Konum, k => k.Aciklama);
+        }
+
+        /// <summary>
+        /// Otomatik baskı kaydı (5.7–5.8): yazıcının her raporunda baskının başlayıp bittiğine bakılır;
+        /// başlayınca "Basılıyor" kaydı açılır, bitince gramlar makaralardan düşülür.
+        /// </summary>
+        private async void BaskiyiTakipEt(YaziciDurumu durum)
+        {
+            try
+            {
+                await _otomatikKayit.IsleAsync(durum);
+            }
+            catch (Exception ex)
+            {
+                // Takip kendi hatalarını bildirir; buraya düşen beklenmeyen hata uygulamayı kapatmasın.
+                Debug.WriteLine("Otomatik baskı kaydı: " + ex);
+            }
+            if (IsDisposed)
+                return;
+            seritYazici.KayitNotu = _otomatikKayit.KayitNotu;
+            seritYazici.KayitAyrintisi = _otomatikKayit.KayitAyrintisi;
+        }
+
+        /// <summary>Kayıt açıldı / baskı bitti / sorun var: köşede kısa bildirim; kayıt değiştiyse liste yenilenir.</summary>
+        private void BaskiBildirimiGoster(BaskiBildirimi bildirim)
+        {
+            if (IsDisposed)
+                return;
+            if (bildirim.KayitDegisti)
+                MakaralariYukle(SeciliMakara()?.Id);
+            seritYazici.KayitNotu = _otomatikKayit.KayitNotu;
+            seritYazici.KayitAyrintisi = _otomatikKayit.KayitAyrintisi;
+            if (bildirim.Sessiz)
+                return;
+
+            Image simge = bildirim.Uyari ? Tema.Simge(Tema.SimgeUyari, Tema.Uyari, 32) : _bildirimLogosu ??= Tema.Logo(32);
+            _bildirim.Show(this, bildirim.Baslik, bildirim.Metin, simge);
         }
 
         /// <summary>"AMS'den oku" penceresi: farkları gösterir, önerileri uygular.</summary>

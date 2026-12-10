@@ -227,6 +227,71 @@ namespace FilamentDeposu.Tests
             Assert.IsFalse(d.Yuvalar.Any(y => y.Kullaniliyor || y.Bos));
         }
 
+        /// <summary>
+        /// Gerçek X2D'nin bulut baskısı sırasındaki raporundan baskı görevi alanları (FlexiHeartV2 EC, 2 filament:
+        /// 1. harici makara 255, 2. AMS A4). İndirme bağlantısının imzası çıkarıldı.
+        /// </summary>
+        private const string GercekX2dBaskiRaporu = """
+            {"print": {
+              "gcode_state": "RUNNING", "mc_percent": 12, "subtask_name": "FlexiHeartV2 EC",
+              "gcode_file": "/data/Metadata/plate_1.gcode", "print_type": "cloud",
+              "task_id": "1537417623", "subtask_id": "1537417623", "job_id": "1537417623", "lan_task_id": "0",
+              "plate_idx": 1, "profile_id": "1219734138", "model_id": "USa2009b0a8e42b5",
+              "url": "https://or-cloud-upload-prod.s3.us-west-2.amazonaws.com/users/0/models/0/USa2009b0a8e42b5_1219734138_1.3mf?X-Amz-Expires=3600",
+              "mapping": [65280, 3],
+              "ams_mapping": [-1, 3, -1, -1, -1, -1],
+              "ams_mapping2": [{"ams_id": 255, "slot_id": 0}, {"ams_id": 0, "slot_id": 3}, {"ams_id": 255, "slot_id": 255},
+                               {"ams_id": 255, "slot_id": 255}, {"ams_id": 255, "slot_id": 255}, {"ams_id": 255, "slot_id": 255}]
+            }}
+            """;
+
+        [TestMethod]
+        public void BaskiGoreviAlanlariOkunur()
+        {
+            YaziciDurumu d = YaziciRaporu.Coz(Biriktir(GercekX2dBaskiRaporu));
+
+            Assert.AreEqual("1537417623", d.GorevNo);
+            StringAssert.StartsWith(d.DosyaBaglantisi, "https://");
+            Assert.AreEqual(1, d.PlakaNo);
+            CollectionAssert.AreEqual(new List<string> { "EXT2", "A4", "", "", "", "" }, d.FilamentYuvalari.ToList(),
+                "ams_mapping2 tercih edilir: 255/0 ikinci harici makara, 0/3 AMS A4, 255/255 kullanılmıyor");
+        }
+
+        [TestMethod]
+        public void EskiBicimAmsEslemesiOkunur()
+        {
+            JObject durum = Biriktir("""{"print": {"gcode_state": "RUNNING", "task_id": "77", "ams_mapping": [0, 5, 254, -1]}}""");
+            YaziciDurumu d = YaziciRaporu.Coz(durum);
+
+            CollectionAssert.AreEqual(new List<string> { "A1", "B2", "EXT", "" }, d.FilamentYuvalari.ToList(),
+                "tek nozul: ünite × 4 + yuva, 254 harici makara, -1 kullanılmıyor");
+            Assert.AreEqual("", d.DosyaBaglantisi);
+            Assert.IsNull(d.PlakaNo);
+        }
+
+        [DataTestMethod]
+        [DataRow("1537417623", "1537417623", "1537417623")]
+        [DataRow("0", "88", "88")]
+        [DataRow("0", "0", "")]
+        [DataRow("", "", "")]
+        public void GorevNumarasi(string gorev, string altGorev, string beklenen)
+        {
+            JObject durum = Biriktir($$$"""{"print": {"gcode_state": "IDLE", "task_id": "{{{gorev}}}", "subtask_id": "{{{altGorev}}}"}}""");
+            Assert.AreEqual(beklenen, YaziciRaporu.Coz(durum).GorevNo);
+        }
+
+        [DataTestMethod]
+        [DataRow(0, 0, "A1")]
+        [DataRow(0, 3, "A4")]
+        [DataRow(1, 2, "B3")]
+        [DataRow(128, 0, "HT1")]
+        [DataRow(254, 0, "EXT")]
+        [DataRow(255, 0, "EXT2")]
+        [DataRow(255, 255, "")]
+        [DataRow(4, 0, "")]
+        public void EslemeKonumu(int ams, int yuva, string beklenen) =>
+            Assert.AreEqual(beklenen, YaziciRaporu.EslemeKonumu(ams, yuva));
+
         [TestMethod]
         public void BitenBaskiSurmuyorSayilir()
         {

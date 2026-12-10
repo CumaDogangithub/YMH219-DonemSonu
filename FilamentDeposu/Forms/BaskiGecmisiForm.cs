@@ -67,8 +67,9 @@ namespace FilamentDeposu.Forms
             if (string.IsNullOrWhiteSpace(baski.DosyaYolu))
             {
                 Uyar("Bu baskının dosyası kayıtlı değil.\n\n" +
-                     "Bambu Studio'da yalnızca \"Yetecek mi?\" penceresinde .gcode.3mf dosyası seçilerek kaydedilen baskılar açılabilir " +
-                     "(elle girilen ve bu özellikten önce kaydedilen baskılarda dosya yolu yoktur).");
+                     "Bambu Studio'da yalnızca dosyasıyla kaydedilen baskılar açılabilir: \"Yetecek mi?\" penceresinde .gcode.3mf " +
+                     "dosyası seçilerek kaydedilenler ve yazıcıdan kendiliğinden kaydedilenler (elle girilen ve bu özellikten önce " +
+                     "kaydedilen baskılarda dosya yolu yoktur).");
                 return;
             }
             if (!File.Exists(baski.DosyaYolu))
@@ -105,6 +106,8 @@ namespace FilamentDeposu.Forms
 
             string soru = $"\"{baski.Model}\" baskısı ({baski.Tarih:dd.MM.yyyy HH:mm}) silinsin mi?\n\n" +
                           $"Bu baskıda düşülen {baski.KullanilanGram:0.##} g makaralara geri eklenecek.";
+            if (BaskiArsivi.ArsivdeMi(baski.DosyaYolu))
+                soru += "\nYazıcıdan indirilen baskı dosyası da silinecek.";
             if (XtraMessageBox.Show(this, soru, "Baskıyı sil", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return;
 
