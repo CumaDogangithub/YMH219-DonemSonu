@@ -212,6 +212,43 @@ namespace FilamentDeposu.Tests
         }
 
         [TestMethod]
+        public void YetmeyenMakaradaIptalEdilenBaskiMakarayiEskiGraminaDondurur()
+        {
+            // Makarada 40 g var, baskı (iki satır, aynı makara) 52,3 g istiyor: makara 0 g'a iner, 12,3 g'ı hiç yoktu.
+            BaskiKayitSonucu kayit = _baskilar.BaskiKaydet(Kayit("Kutu", PrintJob.Basiliyor, (_yesil.Id, 30, 30), (_yesil.Id, 22.3, 22.3)));
+            Assert.AreEqual(0, MakaraGetir(_yesil.Id).RemainingWeight);
+            Assert.AreEqual(1, kayit.Yetmeyenler.Count);
+
+            BaskiKayitSonucu bitis = _baskilar.BaskiyiBitir(kayit.BaskiId, PrintJob.IptalEdildi, 0);
+
+            Assert.AreEqual(40, bitis.IadeEdilenGram, 0.001, "makarada olmayan 12,3 g geri eklenmez");
+            Assert.AreEqual(40, MakaraGetir(_yesil.Id).RemainingWeight, 0.001, "makara baskıdan önceki gramına döner");
+        }
+
+        [TestMethod]
+        public void YarisindaKalanBaskidaMakaradaOlmayanGramGeriEklenmez()
+        {
+            BaskiKayitSonucu kayit = _baskilar.BaskiKaydet(Kayit("Kutu", PrintJob.Basiliyor, (_yesil.Id, 52.3, 52.3)));
+
+            BaskiKayitSonucu bitis = _baskilar.BaskiyiBitir(kayit.BaskiId, PrintJob.Basarisiz, 50);
+
+            Assert.AreEqual(26.15, bitis.DusulenGram, 0.001);
+            Assert.AreEqual(13.85, bitis.IadeEdilenGram, 0.001);
+            Assert.AreEqual(13.85, MakaraGetir(_yesil.Id).RemainingWeight, 0.001, "40 g'dan 26,15 g kullanıldı");
+        }
+
+        [TestMethod]
+        public void MakaradakindenFazlaHarcananBaskiSilinceMakaraEskiGraminaDoner()
+        {
+            BaskiKayitSonucu sonuc = _baskilar.BaskiKaydet(Kayit("Kutu", PrintJob.Tamamlandi, (_yesil.Id, 52.3, 52.3)));
+            Assert.AreEqual(0, MakaraGetir(_yesil.Id).RemainingWeight);
+
+            _baskilar.BaskiSil(sonuc.BaskiId);
+
+            Assert.AreEqual(40, MakaraGetir(_yesil.Id).RemainingWeight, 0.001, "yalnızca makaradan düşülebilen 40 g geri eklenir");
+        }
+
+        [TestMethod]
         public void GeriEklenenGramToplamAgirligiAsmaz()
         {
             BaskiKayitSonucu sonuc = _baskilar.BaskiKaydet(Kayit("Kutu", PrintJob.Tamamlandi, (_yesil.Id, 30, 30)));

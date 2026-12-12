@@ -81,6 +81,8 @@ namespace FilamentDeposu.Services
                     "INSERT INTO \"PrintJobFilaments\" (\"PrintJobId\", \"SpoolId\", \"FilamentNo\", \"Type\", \"ColorHex\", \"EstimatedGrams\", \"UsedGrams\") " +
                     "SELECT \"Id\", \"SpoolId\", 0, '', '', \"EstimatedGrams\", \"ActualUsedGrams\" FROM \"PrintJobs\"");
             }
+            // Makarada kalmadığı için düşülemeyen gram (Aşama 5.9): geri eklerken makara baskıdan önceki gramını aşmasın.
+            SutunEkle(db, "PrintJobFilaments", Sutunlar(db, "PrintJobFilaments"), "ShortGrams", "REAL NOT NULL DEFAULT 0");
 
             // Uygulama ayarları (güvenlik payı vb.).
             db.Database.ExecuteSqlRaw(

@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Globalization;
+using System.IO;
 using System.IO.Compression;
 using FilamentDeposu.Data;
 using FilamentDeposu.Models;
@@ -80,7 +81,7 @@ namespace FilamentDeposu.Tests
             return yol;
         }
 
-        private OtomatikBaskiTakibi YeniTakip()
+        private OtomatikBaskiTakibi YeniTakip(double? guvenlikPayi = null)
         {
             var takip = new OtomatikBaskiTakibi(_baskilar, Makaralar, (adres, hedef, _) =>
             {
@@ -90,7 +91,7 @@ namespace FilamentDeposu.Tests
                 Directory.CreateDirectory(Path.GetDirectoryName(hedef)!);
                 File.Copy(_kaynakDosya, hedef, overwrite: true);
                 return Task.CompletedTask;
-            });
+            }, guvenlikPayi is double pay ? () => pay : null);
             takip.Bildirim += (_, b) => _bildirimler.Add(b);
             return takip;
         }
@@ -157,6 +158,7 @@ namespace FilamentDeposu.Tests
             Assert.AreEqual("Baskı başladı", _bildirimler[0].Baslik);
             Assert.IsTrue(_bildirimler[0].KayitDegisti);
             Assert.IsFalse(_bildirimler[0].Uyari);
+            Assert.IsFalse(_bildirimler[0].WindowsBildirimi, "filament yetiyorsa Windows bildirimi verilmez");
             StringAssert.EndsWith(takip.KayitNotu, "düşüldü");
         }
 
@@ -184,6 +186,97 @@ namespace FilamentDeposu.Tests
 
             Assert.AreEqual(0, Kayitlar().Count);
             Assert.AreEqual(0, _indirilenAdresler.Count);
+        }
+
+        // ===============================================================
+        // Baskı başında filament yetmeyecekse Windows bildirimi
+        // ===============================================================
+
+        private void KalaniAyarla(Spool makara, double gram)
+        {
+            Spool m = MakaraGetir(makara.Id);
+            m.RemainingWeight = gram;
+            Makaralar.Guncelle(m);
+        }
+
+        private static string G(double gram) => gram.ToString("0.##", CultureInfo.CurrentCulture) + " g";
+
+        private string MakaraAdi(Spool makara)
+        {
+            Spool m = MakaraGetir(makara.Id);
+            return $"{m.DisplayName} ({m.ColorLabel})";
+        }
+
+        [TestMethod]
+        public async Task FilamentYetmeyecekseWindowsBildirimiVerilir()
+        {
+            KalaniAyarla(_kirmizi, 30);   // 2. filament 46,01 g istiyor
+            OtomatikBaskiTakibi takip = YeniTakip(guvenlikPayi: 10);
+
+            await takip.IsleAsync(Durum("RUNNING", yuzde: 1));
+
+            BaskiBildirimi bildirim = _bildirimler.Single();
+            Assert.IsTrue(bildirim.WindowsBildirimi);
+            Assert.IsTrue(bildirim.Uyari);
+            Assert.IsTrue(bildirim.KayitDegisti);
+            Assert.AreEqual("Filament yetmeyecek", bildirim.Baslik);
+            StringAssert.StartsWith(bildirim.Metin, "FlexiHeartV2 EC başladı.");
+            StringAssert.Contains(bildirim.Metin, $"{MakaraAdi(_kirmizi)}: {G(46.01)} gerekiyor, makarada {G(30)} var.");
+            Assert.IsFalse(bildirim.Metin.Contains(MakaraAdi(_beyaz)), "yeten makara yazılmaz");
+            StringAssert.EndsWith(takip.KayitNotu, "filament yetmeyecek");
+            StringAssert.Contains(takip.KayitAyrintisi, "gerekiyor, makarada");
+
+            // Kayıt yine açılır, gramlar düşülür.
+            Assert.AreEqual(PrintJob.Basiliyor, TekKayit().Status);
+            Assert.AreEqual(0, MakaraGetir(_kirmizi.Id).RemainingWeight);
+            Assert.AreEqual(497.83, MakaraGetir(_beyaz.Id).RemainingWeight, 0.001);
+        }
+
+        [TestMethod]
+        public async Task GuvenlikPayinaGirenMakaraIcinSinirdaUyarisiVerilir()
+        {
+            KalaniAyarla(_kirmizi, 48);   // 46,01 g yetiyor ama %10 güvenlik payıyla 50,61 g gerekir
+            OtomatikBaskiTakibi takip = YeniTakip(guvenlikPayi: 10);
+
+            await takip.IsleAsync(Durum("RUNNING", yuzde: 1));
+
+            BaskiBildirimi bildirim = _bildirimler.Single();
+            Assert.IsTrue(bildirim.WindowsBildirimi);
+            Assert.AreEqual("Filament sınırda", bildirim.Baslik);
+            StringAssert.Contains(bildirim.Metin, $"{MakaraAdi(_kirmizi)}: {G(46.01)} gerekiyor, makarada {G(48)} var");
+            StringAssert.Contains(bildirim.Metin, $"%10 güvenlik payıyla {G(50.61)} gerekir");
+            StringAssert.EndsWith(takip.KayitNotu, "filament sınırda");
+            Assert.AreEqual(1.99, MakaraGetir(_kirmizi.Id).RemainingWeight, 0.001);
+        }
+
+        [TestMethod]
+        public async Task TamYetenFilamentteGuvenlikPayiYoksaUyarilmaz()
+        {
+            KalaniAyarla(_kirmizi, 46.01);
+            OtomatikBaskiTakibi takip = YeniTakip(guvenlikPayi: 0);
+
+            await takip.IsleAsync(Durum("RUNNING", yuzde: 1));
+
+            BaskiBildirimi bildirim = _bildirimler.Single();
+            Assert.IsFalse(bildirim.WindowsBildirimi);
+            Assert.AreEqual("Baskı başladı", bildirim.Baslik);
+            Assert.AreEqual(0, MakaraGetir(_kirmizi.Id).RemainingWeight, 0.001);
+        }
+
+        [TestMethod]
+        public async Task YetmeyecegiBildirilenBaskiIptalEdilinceMakaraEskiGraminaDoner()
+        {
+            KalaniAyarla(_kirmizi, 30);
+            OtomatikBaskiTakibi takip = YeniTakip();
+            await takip.IsleAsync(Durum("RUNNING"));
+            Assert.AreEqual(0, MakaraGetir(_kirmizi.Id).RemainingWeight);
+
+            await takip.IsleAsync(Durum("FAILED", hata: IptalKodu));
+
+            Assert.AreEqual(30, MakaraGetir(_kirmizi.Id).RemainingWeight, 0.001, "makarada olmayan 16,01 g geri eklenmez");
+            Assert.AreEqual(500, MakaraGetir(_beyaz.Id).RemainingWeight, 0.001);
+            Assert.AreEqual("Baskı iptal edildi", _bildirimler.Last().Baslik);
+            StringAssert.StartsWith(takip.KayitNotu, $"{G(32.17)} geri eklendi");
         }
 
         // ===============================================================

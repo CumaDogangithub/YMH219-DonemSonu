@@ -257,7 +257,10 @@ namespace FilamentDeposu.Services
 
             var sonuc = new BaskiKayitSonucu { DusulenGram = baski.ActualUsedGrams };
             foreach (var grup in b.Filamentler.GroupBy(f => f.MakaraId))
-                Dus(makaralar[grup.Key], grup.Sum(f => f.KullanilanGram), sonuc);
+            {
+                double eksik = Dus(makaralar[grup.Key], grup.Sum(f => f.KullanilanGram), sonuc);
+                EksikYaz(baski.Filaments.Where(f => f.SpoolId == grup.Key), eksik);
+            }
 
             db.SaveChanges();
             islem.Commit();
@@ -287,8 +290,11 @@ namespace FilamentDeposu.Services
         private static void GeriEkle(Spool makara, double gram) =>
             makara.RemainingWeight = Math.Min(makara.InitialWeight, Math.Round(makara.RemainingWeight + gram, 2, MidpointRounding.AwayFromZero));
 
-        /// <summary>Harcanan gramı makaradan düşer (0 g'ın altına inmez); az kalan / yetmeyen makarayı sonuca yazar.</summary>
-        private static void Dus(Spool makara, double harcanan, BaskiKayitSonucu sonuc)
+        /// <summary>
+        /// Harcanan gramı makaradan düşer (0 g'ın altına inmez); az kalan / yetmeyen makarayı sonuca yazar.
+        /// Makarada kalmadığı için düşülemeyen gramı döndürür.
+        /// </summary>
+        private static double Dus(Spool makara, double harcanan, BaskiKayitSonucu sonuc)
         {
             double once = makara.RemainingWeight;
             double sonra = once - harcanan;
@@ -298,6 +304,37 @@ namespace FilamentDeposu.Services
                 sonuc.Yetmeyenler.Add($"{makara.DisplayName} ({makara.ColorLabel})");
             else if (makara.RemainingWeight < Spool.AzKalanSiniriGram && once >= Spool.AzKalanSiniriGram)
                 sonuc.AzKalanlar.Add($"{makara.DisplayName} ({makara.ColorLabel})");
+            return sonra < 0 ? Math.Round(-sonra, 2, MidpointRounding.AwayFromZero) : 0;
+        }
+
+        /// <summary>Makaradan düşülemeyen gramı o makaranın satırlarına yazar (satırın kullandığı gramı aşmadan).</summary>
+        private static void EksikYaz(IEnumerable<PrintJobFilament> satirlar, double eksik)
+        {
+            foreach (PrintJobFilament f in satirlar)
+            {
+                if (eksik <= 0)
+                    return;
+                double yazilan = Math.Min(Math.Max(0, f.UsedGrams - f.ShortGrams), eksik);
+                f.ShortGrams = Math.Round(f.ShortGrams + yazilan, 2, MidpointRounding.AwayFromZero);
+                eksik -= yazilan;
+            }
+        }
+
+        /// <summary>
+        /// Geri verilecek gramın, makarada hiç olmamış (düşülememiş) kısmını satırlardan siler;
+        /// makaraya geri eklenecek gramı döndürür. Böylece makara baskıdan önceki gramını aşmaz.
+        /// </summary>
+        private static double EksiktenDus(IEnumerable<PrintJobFilament> satirlar, double gram)
+        {
+            foreach (PrintJobFilament f in satirlar)
+            {
+                if (gram <= 0)
+                    break;
+                double silinen = Math.Min(f.ShortGrams, gram);
+                f.ShortGrams = Math.Round(f.ShortGrams - silinen, 2, MidpointRounding.AwayFromZero);
+                gram -= silinen;
+            }
+            return Math.Round(Math.Max(0, gram), 2, MidpointRounding.AwayFromZero);
         }
 
         // ---------------------------------------------------------------
@@ -366,12 +403,13 @@ namespace FilamentDeposu.Services
                 double fark = Math.Round(grup.Sum(f => f.UsedGrams - onceki[f.Id]), 2, MidpointRounding.AwayFromZero);
                 if (fark > 0)
                 {
-                    Dus(makara, fark, sonuc);
+                    EksikYaz(grup, Dus(makara, fark, sonuc));
                 }
                 else if (fark < 0)
                 {
-                    GeriEkle(makara, -fark);
-                    sonuc.IadeEdilenGram += -fark;
+                    double iade = EksiktenDus(grup, -fark);
+                    GeriEkle(makara, iade);
+                    sonuc.IadeEdilenGram += iade;
                 }
             }
 
@@ -403,7 +441,7 @@ namespace FilamentDeposu.Services
                 return false;
 
             foreach (var grup in baski.Filaments.Where(f => f.Spool != null).GroupBy(f => f.SpoolId))
-                GeriEkle(grup.First().Spool!, grup.Sum(f => f.UsedGrams));
+                GeriEkle(grup.First().Spool!, Math.Max(0, grup.Sum(f => f.UsedGrams - f.ShortGrams)));
 
             db.PrintJobs.Remove(baski);   // filament satırları da silinir (cascade)
             db.SaveChanges();

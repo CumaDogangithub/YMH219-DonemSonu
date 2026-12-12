@@ -16,6 +16,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 - Yazıcıyla canlı bağlantı: baskı durumu, kalan süre, nozul/tabla sıcaklıkları ve AMS'deki filament renkleri ana ekranda görünüyor
 - **AMS'den oku:** yazıcının AMS yuvalarındaki filamentleri uygulamadaki makaralarla karşılaştırıp farkları gösteriyor
 - **Otomatik baskı kaydı:** Bambu Studio'dan gönderilen baskı başlayınca geçmişe ekleniyor ve gramlar makaralardan düşülüyor; baskı iptal edilir ya da yarıda kalırsa kullanılmayan filament geri ekleniyor
+- **Filament uyarısı:** baskı başlarken makaradaki filament yetmeyecekse ya da güvenlik payının altında kalıyorsa Windows bildirimi geliyor
 
 ## Kullanılan teknolojiler
 
