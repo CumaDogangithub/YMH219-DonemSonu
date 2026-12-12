@@ -63,6 +63,29 @@ namespace FilamentDeposu.Tests
         }
 
         [TestMethod]
+        public void DusulemeyenGramSutunuEklenir()
+        {
+            // Önceki sürümün veritabanı: filament satırları var, "ShortGrams" sütunu yok.
+            Makaralar.VeritabaniniHazirla();
+            Spool makara = Makaralar.Ekle(Sablon("eSUN", "PLA+", "#FFFFFF", 1000, 500))[0];
+            var baskilar = new BaskiService();
+            int baski = baskilar.BaskiKaydet(new YeniBaski
+            {
+                ModelAdi = "Kanca",
+                Durum = PrintJob.Tamamlandi,
+                Filamentler = { new BaskiFilamentGirdisi { MakaraId = makara.Id, TahminiGram = 20, KullanilanGram = 20 } }
+            }).BaskiId;
+            SqlCalistir("ALTER TABLE \"PrintJobFilaments\" DROP COLUMN \"ShortGrams\";");
+
+            Makaralar.VeritabaniniHazirla();
+
+            using (var db = new AppDbContext())
+                Assert.AreEqual(0, db.PrintJobFilaments.Single().ShortGrams);
+            Assert.IsTrue(baskilar.BaskiSil(baski));
+            Assert.AreEqual(500, MakaraGetir(makara.Id).RemainingWeight, 0.001, "eski satırın tüm gramı geri eklenir");
+        }
+
+        [TestMethod]
         public void EskiBaskilarFilamentSatirinaCevrilir()
         {
             SqlCalistir(EskiSema.IlkSurumMakaralar + EskiSema.EskiBaskilarVeYazicilar + """

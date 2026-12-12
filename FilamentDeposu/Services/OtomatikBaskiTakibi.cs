@@ -15,6 +15,11 @@ namespace FilamentDeposu.Services
         public bool KayitDegisti { get; init; }
         /// <summary>Kullanıcıya gösterilmez (yalnızca liste yenilenir), ör. sonradan gelen iptal koduyla durum düzeltildi.</summary>
         public bool Sessiz { get; init; }
+        /// <summary>
+        /// Windows bildirimi olarak gösterilir (bildirim merkezinde kalır): baskı başlarken makaradaki filament
+        /// yetmeyecek ya da güvenlik payının altında.
+        /// </summary>
+        public bool WindowsBildirimi { get; init; }
     }
 
     /// <summary>Otomatik kayıt açılamadığında kullanıcıya gösterilecek açıklamayla fırlatılır.</summary>
@@ -47,6 +52,7 @@ namespace FilamentDeposu.Services
         private readonly BaskiService _baskilar;
         private readonly SpoolService _makaralar;
         private readonly Indirici _indir;
+        private readonly Func<double> _guvenlikPayi;
 
         // Durumlar sırayla işlenir: indirme sürerken gelen raporlardan yalnızca sonuncusu bekletilir.
         private readonly object _kilit = new();
@@ -62,11 +68,13 @@ namespace FilamentDeposu.Services
         private readonly HashSet<string> _vazgecilenler = new();          // kaydı açılamayan görevler (bir kez bildirilir)
         private readonly HashSet<string> _kullanilanBaglantilar = new();  // önceki baskının bağlantısı yeniden kullanılmasın
 
-        public OtomatikBaskiTakibi(BaskiService baskilar, SpoolService makaralar, Indirici indir)
+        /// <param name="guvenlikPayi">"Yetecek mi?" güvenlik payı (%); verilmezse ayarlardan okunur.</param>
+        public OtomatikBaskiTakibi(BaskiService baskilar, SpoolService makaralar, Indirici indir, Func<double>? guvenlikPayi = null)
         {
             _baskilar = baskilar;
             _makaralar = makaralar;
             _indir = indir;
+            _guvenlikPayi = guvenlikPayi ?? (() => new AyarService().GuvenlikPayi());
         }
 
         /// <summary>Kayıt açıldığında, baskı bittiğinde ya da bir sorun olduğunda tetiklenir.</summary>
@@ -186,7 +194,8 @@ namespace FilamentDeposu.Services
             KayitAyrintisi = "Baskı dosyası indiriliyor.";
             try
             {
-                (YeniBaski yeni, BaskiKayitSonucu sonuc, List<string> eslesmeyenler) = await KayitAcAsync(durum);
+                (YeniBaski yeni, BaskiKayitSonucu sonuc, List<string> eslesmeyenler, List<string> sorunlar, bool yetmeyenVar) =
+                    await KayitAcAsync(durum);
                 _takipEdilenBaskiId = sonuc.BaskiId;
                 _takipEdilenGorev = gorev;
                 _enYuksekYuzde = yuzde;
@@ -194,6 +203,26 @@ namespace FilamentDeposu.Services
                 List<string> satirlar = SatirMetinleri(yeni.Filamentler);
                 KayitNotu = $"{Gram(sonuc.DusulenGram)} düşüldü";
                 KayitAyrintisi = string.Join(Environment.NewLine, satirlar);
+
+                if (sorunlar.Count > 0)
+                {
+                    // Filament yetmeyecek ya da sınırda: Windows bildirimi olarak gösterilir, kullanıcı bilgisayarın
+                    // başında olmasa da bildirim merkezinde kalır. Gramlar yine de düşülmüştür.
+                    KayitNotu += yetmeyenVar ? " · filament yetmeyecek" : " · filament sınırda";
+                    KayitAyrintisi = string.Join(Environment.NewLine, satirlar.Concat(sorunlar));
+                    string uyari = $"{yeni.ModelAdi} başladı.{Environment.NewLine}" + string.Join(Environment.NewLine, sorunlar);
+                    if (eslesmeyenler.Count > 0)
+                        uyari += Environment.NewLine + "Makarası bulunamayan: " + string.Join("; ", eslesmeyenler);
+                    Bildirim?.Invoke(this, new BaskiBildirimi
+                    {
+                        Baslik = yetmeyenVar ? "Filament yetmeyecek" : "Filament sınırda",
+                        Metin = uyari,
+                        Uyari = true,
+                        KayitDegisti = true,
+                        WindowsBildirimi = true
+                    });
+                    return;
+                }
 
                 string metin = $"{yeni.ModelAdi}: makaralardan {Gram(sonuc.DusulenGram)} düşüldü. " +
                                $"Baskı iptal edilir ya da yarıda kalırsa kullanılmayan kısım geri eklenir.{Environment.NewLine}" +
@@ -231,8 +260,12 @@ namespace FilamentDeposu.Services
             _enYuksekYuzde = 0;
         }
 
-        /// <summary>Dosyayı indirir, gramları okur, makaraları bulur, "Basılıyor" kaydını açar ve gramları düşer.</summary>
-        private async Task<(YeniBaski Yeni, BaskiKayitSonucu Sonuc, List<string> Eslesmeyenler)> KayitAcAsync(YaziciDurumu durum)
+        /// <summary>
+        /// Dosyayı indirir, gramları okur, makaraları bulur, makaradaki filamentin yetip yetmeyeceğine bakar
+        /// ("Yetecek mi?" hesabı, güvenlik payıyla), "Basılıyor" kaydını açar ve gramları düşer.
+        /// </summary>
+        private async Task<(YeniBaski Yeni, BaskiKayitSonucu Sonuc, List<string> Eslesmeyenler, List<string> Sorunlar, bool YetmeyenVar)>
+            KayitAcAsync(YaziciDurumu durum)
         {
             string adres = durum.DosyaBaglantisi.Trim();
             if (!adres.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
@@ -288,6 +321,18 @@ namespace FilamentDeposu.Services
                 if (ad.Length > BaskiService.ModelAdiUzunlugu)
                     ad = ad[..BaskiService.ModelAdiUzunlugu].Trim();
 
+                // Baskı başında: makaralarda yeterince filament var mı (gramlar düşülmeden önceki kalanla)?
+                double pay = _guvenlikPayi();
+                List<MakaraYeterliligi> yetersizler = BaskiService
+                    .Yeterlilik(satirlar.Select(s => ((int?)s.MakaraId, s.TahminiGram)),
+                                makaralar.ToDictionary(m => m.Id, m => m.RemainingWeight), pay)
+                    .Values
+                    .Where(y => y.Durum is YeterlilikDurumu.Yetmez or YeterlilikDurumu.Sinirda)
+                    .OrderBy(y => y.Durum == YeterlilikDurumu.Yetmez ? 0 : 1)
+                    .ToList();
+                List<string> sorunlar = yetersizler.Select(y => YeterlilikMetni(y, makaralar, pay)).ToList();
+                bool yetmeyenVar = yetersizler.Any(y => y.Durum == YeterlilikDurumu.Yetmez);
+
                 var yeni = new YeniBaski
                 {
                     ModelAdi = ad,
@@ -301,7 +346,7 @@ namespace FilamentDeposu.Services
                     Filamentler = satirlar
                 };
                 BaskiKayitSonucu sonuc = _baskilar.BaskiKaydet(yeni);
-                return (yeni, sonuc, eslesmeyenler);
+                return (yeni, sonuc, eslesmeyenler, sorunlar, yetmeyenVar);
             }
             catch
             {
@@ -456,6 +501,19 @@ namespace FilamentDeposu.Services
                     ? $"{m.DisplayName} ({m.ColorLabel}) · {Gram(s.TahminiGram)}"
                     : $"{s.Tur} · {Gram(s.TahminiGram)}")
                 .ToList();
+        }
+
+        /// <summary>
+        /// "eSUN PLA+ (Kırmızı): 271,31 g gerekiyor, makarada 120 g var." — sınırdaysa güvenlik paylı gram da yazılır.
+        /// </summary>
+        private static string YeterlilikMetni(MakaraYeterliligi y, IReadOnlyList<Spool> makaralar, double pay)
+        {
+            Spool? m = makaralar.FirstOrDefault(x => x.Id == y.MakaraId);
+            string ad = m != null ? $"{m.DisplayName} ({m.ColorLabel})" : "Makara";
+            string metin = $"{ad}: {Gram(y.Gereken)} gerekiyor, makarada {Gram(y.Kalan)} var";
+            return y.Durum == YeterlilikDurumu.Sinirda
+                ? $"{metin} (%{pay.ToString("0.#", CultureInfo.CurrentCulture)} güvenlik payıyla {Gram(y.PayliGereken)} gerekir)."
+                : metin + ".";
         }
 
         /// <summary>"2. filament: PLA Beyaz 2,17 g (harici 2)".</summary>

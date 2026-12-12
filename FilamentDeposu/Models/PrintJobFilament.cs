@@ -13,5 +13,6 @@
         public string ColorHex { get; set; } = string.Empty;   // Dosyadaki renk (#RRGGBB)
         public double EstimatedGrams { get; set; }             // Slicer tahmini (g)
         public double UsedGrams { get; set; }                  // Makaradan düşülen (g)
+        public double ShortGrams { get; set; }                 // Makarada kalmadığı için düşülemeyen kısım (g; makara 0 g'a indiyse)
     }
 }

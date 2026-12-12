@@ -1,4 +1,5 @@
 ﻿using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 using FilamentDeposu.Services;
 
 namespace FilamentDeposu
@@ -106,6 +107,26 @@ namespace FilamentDeposu
             g.FillEllipse(dolgu, Rectangle.Inflate(new Rectangle(0, 0, boyut, boyut), -ic, -ic));
             return resim;
         }
+
+        /// <summary>Logonun simge (Icon) hâli: sistem tepsisindeki simge için. Kullanan Dispose etmeli.</summary>
+        public static Icon LogoSimgesi(int boyut)
+        {
+            using Bitmap resim = Logo(boyut);
+            IntPtr tutamac = resim.GetHicon();
+            try
+            {
+                using Icon gecici = Icon.FromHandle(tutamac);
+                return (Icon)gecici.Clone();   // kopya kendi tutamacını taşır
+            }
+            finally
+            {
+                DestroyIcon(tutamac);
+            }
+        }
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool DestroyIcon(IntPtr tutamac);
 
         /// <summary>Renk kutularının içinde gösterilen küçük yuvarlak köşeli renk karesi.</summary>
         public static Bitmap RenkKaresi(Color renk, int boyut)

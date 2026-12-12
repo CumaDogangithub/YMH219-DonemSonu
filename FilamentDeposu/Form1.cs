@@ -43,6 +43,8 @@ namespace FilamentDeposu
         private readonly OtomatikBaskiTakibi _otomatikKayit;
         private readonly AlertControl _bildirim = new() { AutoFormDelay = 10000, AutoHeight = true };
         private Image? _bildirimLogosu;
+        private NotifyIcon? _tepsiSimgesi;   // Windows bildirimleri için; ilk bildirimde oluşturulur
+        private Icon? _tepsiLogosu;
         private YaziciDurumu _yaziciDurumu = YaziciDurumu.Ayarlanmadi();
         private List<Spool> _tumMakaralar = new();
         private ListeSuzgeci _suzgec = ListeSuzgeci.Tumu;
@@ -158,6 +160,8 @@ namespace FilamentDeposu
         {
             _yazici.Dispose();
             _bildirim.Dispose();
+            _tepsiSimgesi?.Dispose();   // simge tepsiden kalkar
+            _tepsiLogosu?.Dispose();
             base.OnFormClosed(e);
         }
 
@@ -244,10 +248,50 @@ namespace FilamentDeposu
             seritYazici.KayitAyrintisi = _otomatikKayit.KayitAyrintisi;
             if (bildirim.Sessiz)
                 return;
+            if (bildirim.WindowsBildirimi)
+            {
+                WindowsBildirimiGoster(bildirim.Baslik, bildirim.Metin);
+                return;
+            }
 
             Image simge = bildirim.Uyari ? Tema.Simge(Tema.SimgeUyari, Tema.Uyari, 32) : _bildirimLogosu ??= Tema.Logo(32);
             _bildirim.Show(this, bildirim.Baslik, bildirim.Metin, simge);
         }
+
+        /// <summary>
+        /// Windows bildirimi gösterir (ör. baskı başında filament yetmeyecek): bildirim merkezinde kalır,
+        /// uygulama arkada ya da simge durumundayken de görünür. Bunun için sistem tepsisine uygulamanın
+        /// simgesi konur; bildirime ya da simgeye tıklanınca pencere öne gelir.
+        /// </summary>
+        private void WindowsBildirimiGoster(string baslik, string metin)
+        {
+            if (_tepsiSimgesi == null)
+            {
+                _tepsiLogosu = Tema.LogoSimgesi(32);
+                _tepsiSimgesi = new NotifyIcon { Icon = _tepsiLogosu, Text = "Filament Deposu" };
+                _tepsiSimgesi.BalloonTipClicked += (_, _) => PencereyiOneGetir();
+                _tepsiSimgesi.MouseClick += (_, e) =>
+                {
+                    if (e.Button == MouseButtons.Left)
+                        PencereyiOneGetir();
+                };
+            }
+            _tepsiSimgesi.Visible = true;
+            // Windows başlığı 63, metni 255 karakterle sınırlar; ayrıntılar şeritteki notta.
+            _tepsiSimgesi.ShowBalloonTip(15000, Kisalt(baslik, 63), Kisalt(metin, 255), ToolTipIcon.Warning);
+        }
+
+        private void PencereyiOneGetir()
+        {
+            if (IsDisposed)
+                return;
+            if (WindowState == FormWindowState.Minimized)
+                WindowState = FormWindowState.Normal;
+            Activate();
+        }
+
+        private static string Kisalt(string metin, int sinir) =>
+            metin.Length <= sinir ? metin : metin[..(sinir - 1)].TrimEnd() + "…";
 
         /// <summary>"AMS'den oku" penceresi: farkları gösterir, önerileri uygular.</summary>
         private void AmsOku()
