@@ -5,13 +5,16 @@ using FilamentDeposu.Services;
 namespace FilamentDeposu.Forms
 {
     /// <summary>
-    /// Uygulama ayarları: "Yetecek mi?" güvenlik payı ve yazıcı bağlantısı (IP, seri numarası, erişim kodu).
-    /// Yazıcı servisi verilmezse ("Yetecek mi?" penceresinden açılınca) yazıcı bölümü gizlenir.
+    /// Uygulama ayarları: "Yetecek mi?" güvenlik payı, Windows açılınca başlatma ve yazıcı bağlantısı
+    /// (IP, seri numarası, erişim kodu). Yazıcı servisi verilmezse ("Yetecek mi?" penceresinden açılınca)
+    /// yazıcı bölümü gizlenir.
     /// </summary>
     public partial class AyarlarForm : XtraForm
     {
         private readonly AyarService _ayarlar;
         private readonly YaziciAyarService? _yaziciAyarlari;
+        private readonly WindowsBaslangici _baslangic = new();
+        private bool _baslangicAcikti;   // pencere açılırken; yalnızca değiştirilirse kayıt defterine yazılır
         private CancellationTokenSource? _testIptal;
 
         public AyarlarForm(AyarService ayarlar, YaziciAyarService? yaziciAyarlari = null)
@@ -27,6 +30,8 @@ namespace FilamentDeposu.Forms
             try
             {
                 spnPay.Value = (decimal)Math.Round(_ayarlar.GuvenlikPayi());
+                _baslangicAcikti = _baslangic.AcikMi();
+                chkWindowsBaslat.Checked = _baslangicAcikti;
                 if (_yaziciAyarlari != null)
                     YaziciAyarlariniGoster(_yaziciAyarlari.Getir());
             }
@@ -39,7 +44,7 @@ namespace FilamentDeposu.Forms
 
         private void YaziciBolumunuGizle()
         {
-            int fark = pnlYazici.Bottom - pnlKart.Bottom;
+            int fark = pnlYazici.Bottom - pnlUygulama.Bottom;
             pnlYazici.Visible = false;
             btnVazgec.Top -= fark;
             btnKaydet.Top -= fark;
@@ -149,6 +154,11 @@ namespace FilamentDeposu.Forms
             try
             {
                 _ayarlar.GuvenlikPayiniKaydet((double)spnPay.Value);
+                if (chkWindowsBaslat.Checked != _baslangicAcikti)
+                {
+                    _baslangic.Ayarla(chkWindowsBaslat.Checked);
+                    _baslangicAcikti = chkWindowsBaslat.Checked;
+                }
                 if (yazici != null)
                     _yaziciAyarlari!.Kaydet(yazici);
             }

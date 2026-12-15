@@ -2,7 +2,7 @@
 
 namespace FilamentDeposu.Tests
 {
-    /// <summary>AyarService: "Yetecek mi?" güvenlik payı ayarı.</summary>
+    /// <summary>AyarService: "Yetecek mi?" güvenlik payı ayarı; "tepside çalışıyor" bilgisinin bir kez gösterilmesi.</summary>
     [TestClass]
     public class AyarServisiTestleri : VeritabaniTesti
     {
@@ -34,6 +34,18 @@ namespace FilamentDeposu.Tests
             _ayarlar.GuvenlikPayiniKaydet(15);
             Assert.ThrowsException<ArgumentOutOfRangeException>(() => _ayarlar.GuvenlikPayiniKaydet(pay));
             Assert.AreEqual(15, _ayarlar.GuvenlikPayi(), "eski değer korunur");
+        }
+
+        [TestMethod]
+        public void TepsiBilgisiBirKezGosterilir()
+        {
+            Assert.IsFalse(_ayarlar.TepsiBilgisiGosterildi(), "yeni veritabanında gösterilmedi");
+
+            _ayarlar.TepsiBilgisiGosterildiOlarakIsaretle();
+
+            Assert.IsTrue(_ayarlar.TepsiBilgisiGosterildi());
+            Assert.IsTrue(new AyarService().TepsiBilgisiGosterildi(), "veritabanında kalır");
+            Assert.AreEqual(10, _ayarlar.GuvenlikPayi(), "güvenlik payına dokunulmaz");
         }
     }
 }

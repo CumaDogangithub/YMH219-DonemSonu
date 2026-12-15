@@ -43,20 +43,32 @@ namespace FilamentDeposu
         private readonly OtomatikBaskiTakibi _otomatikKayit;
         private readonly AlertControl _bildirim = new() { AutoFormDelay = 10000, AutoHeight = true };
         private Image? _bildirimLogosu;
-        private NotifyIcon? _tepsiSimgesi;   // Windows bildirimleri için; ilk bildirimde oluşturulur
+        // Sistem tepsisi: pencere kapatılınca uygulama burada çalışmaya devam eder; Windows bildirimleri de buradan çıkar.
+        private readonly NotifyIcon _tepsiSimgesi = new() { Text = "Filament Deposu" };
+        private readonly ContextMenuStrip _tepsiMenusu = new();
         private Icon? _tepsiLogosu;
+        private bool _tepsideBasla;   // Windows açılınca: ilk gösterimde pencere açılmaz
+        private bool _hazirlandi;     // veritabanı ve yazıcı bağlantısı bir kez hazırlanır
+        private bool _cikiliyor;      // tepsideki "Çıkış": pencere kapanınca uygulama da kapanır
         private YaziciDurumu _yaziciDurumu = YaziciDurumu.Ayarlanmadi();
         private List<Spool> _tumMakaralar = new();
         private ListeSuzgeci _suzgec = ListeSuzgeci.Tumu;
         private bool _malzemelerDolduruluyor;
 
-        public Form1()
+        public Form1() : this(tepsideBasla: false)
+        {
+        }
+
+        /// <param name="tepsideBasla">Windows açılınca: pencere açılmadan sistem tepsisinde başla.</param>
+        public Form1(bool tepsideBasla)
         {
             InitializeComponent();
+            _tepsideBasla = tepsideBasla;
             _otomatikKayit = new OtomatikBaskiTakibi(_baskiServisi, _makaraServisi, BaskiArsivi.IndirAsync);
             _otomatikKayit.Bildirim += (_, bildirim) => BaskiBildirimiGoster(bildirim);
             OzelKontrolleriEkle();
             GorunumuAyarla();
+            TepsiSimgesiniHazirla();
         }
 
         private void OzelKontrolleriEkle()
@@ -141,8 +153,14 @@ namespace FilamentDeposu
             dugme.ImageOptions.Image = Tema.Simge(simge, renk, S(16));
         }
 
-        private void Form1_Load(object sender, EventArgs e)
+        private void Form1_Load(object sender, EventArgs e) => Hazirla();
+
+        /// <summary>Veritabanını açar, makaraları yükler ve yazıcıya bağlanır (bir kez).</summary>
+        private void Hazirla()
         {
+            if (_hazirlandi)
+                return;
+            _hazirlandi = true;
             try
             {
                 _makaraServisi.VeritabaniniHazirla();
@@ -160,9 +178,127 @@ namespace FilamentDeposu
         {
             _yazici.Dispose();
             _bildirim.Dispose();
-            _tepsiSimgesi?.Dispose();   // simge tepsiden kalkar
+            _tepsiSimgesi.Dispose();   // simge tepsiden kalkar
+            _tepsiMenusu.Dispose();
             _tepsiLogosu?.Dispose();
             base.OnFormClosed(e);
+        }
+
+        // ===============================================================
+        // Sistem tepsisi: kapatınca tepside çalışma, Windows açılınca başlama
+        // ===============================================================
+
+        private void TepsiSimgesiniHazirla()
+        {
+            _tepsiLogosu = Tema.LogoSimgesi(32);
+            _tepsiSimgesi.Icon = _tepsiLogosu;
+
+            var ac = new ToolStripMenuItem("Filament Deposu'yu aç", null, (_, _) => PencereyiGoster());
+            ac.Font = new Font(ac.Font, FontStyle.Bold);
+            _tepsiMenusu.Items.Add(ac);
+            _tepsiMenusu.Items.Add(new ToolStripSeparator());
+            _tepsiMenusu.Items.Add("Çıkış", null, (_, _) => UygulamadanCik());
+            _tepsiSimgesi.ContextMenuStrip = _tepsiMenusu;
+
+            _tepsiSimgesi.MouseClick += (_, e) =>
+            {
+                if (e.Button == MouseButtons.Left)
+                    PencereyiGoster();
+            };
+            _tepsiSimgesi.BalloonTipClicked += (_, _) => PencereyiGoster();
+            _tepsiSimgesi.Visible = true;
+        }
+
+        /// <summary>
+        /// Windows açılınca (--tepside) ilk gösterimde pencere açılmaz: veritabanı ve yazıcı bağlantısı hazırlanır,
+        /// uygulama tepside çalışır. Tepsiden açılınca pencere normal gösterilir.
+        /// </summary>
+        protected override void SetVisibleCore(bool value)
+        {
+            if (value && _tepsideBasla)
+            {
+                _tepsideBasla = false;
+                if (!IsHandleCreated)
+                    CreateHandle();   // bildirimler ve yazıcı durumu pencere tutamacı üzerinden gelir
+                Hazirla();
+                value = false;
+            }
+            base.SetVisibleCore(value);
+        }
+
+        /// <summary>Kapat düğmesi uygulamayı kapatmaz: pencere gizlenir, uygulama tepside yazıcıyı izlemeye devam eder.</summary>
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            base.OnFormClosing(e);
+            if (!e.Cancel && e.CloseReason == CloseReason.UserClosing && !_cikiliyor)
+            {
+                e.Cancel = true;
+                TepsiyeIndir();
+            }
+        }
+
+        private void TepsiyeIndir()
+        {
+            Hide();
+
+            // "Tepside çalışıyor" bilgisi yalnızca ilk seferde gösterilir.
+            bool goster = true;
+            try
+            {
+                var ayarlar = new AyarService();
+                goster = !ayarlar.TepsiBilgisiGosterildi();
+                if (goster)
+                    ayarlar.TepsiBilgisiGosterildiOlarakIsaretle();
+            }
+            catch (Exception)
+            {
+                // Veritabanına yazılamadıysa bilgi her seferinde gösterilir.
+            }
+            if (goster)
+                _tepsiSimgesi.ShowBalloonTip(8000, "Filament Deposu tepside çalışıyor",
+                    "Yazıcıyı izlemeye ve baskıları kaydetmeye devam ediyor. Açmak için simgeye tıkla; kapatmak için sağ tıklayıp Çıkış'ı seç.",
+                    ToolTipIcon.Info);
+        }
+
+        /// <summary>Pencereyi tepsiden ya da simge durumundan açıp öne getirir.</summary>
+        private void PencereyiGoster()
+        {
+            if (IsDisposed)
+                return;
+            Show();
+            if (WindowState == FormWindowState.Minimized)
+                WindowState = FormWindowState.Normal;
+            Activate();
+        }
+
+        /// <summary>
+        /// Uygulama yeniden açılmak istendi (yeni kopya kapanmadan önce haber verdi): pencere açılır.
+        /// Arayüz dışındaki bir iş parçacığından çağrılır.
+        /// </summary>
+        internal void BaskaKopyaAcilmakIstendi()
+        {
+            try
+            {
+                if (IsHandleCreated && !IsDisposed)
+                    BeginInvoke(new Action(PencereyiGoster));
+            }
+            catch (InvalidOperationException)
+            {
+                // Pencere tam o anda kapanıyor.
+            }
+        }
+
+        /// <summary>Tepsideki "Çıkış": uygulama tamamen kapanır, yazıcı izlenmez.</summary>
+        private void UygulamadanCik()
+        {
+            // Açık bir pencere (ör. Ayarlar) varken kapatılmaz; önce o kapatılsın diye pencere öne getirilir.
+            if (Application.OpenForms.Cast<Form>().Any(f => f != this && f.Modal))
+            {
+                PencereyiGoster();
+                return;
+            }
+            _cikiliyor = true;
+            Close();
         }
 
         // ===============================================================
@@ -248,9 +384,10 @@ namespace FilamentDeposu
             seritYazici.KayitAyrintisi = _otomatikKayit.KayitAyrintisi;
             if (bildirim.Sessiz)
                 return;
-            if (bildirim.WindowsBildirimi)
+            // Filament uyarısı ve pencere görünmüyorken (tepside, simge durumunda) gelen bildirimler Windows bildirimi olur.
+            if (bildirim.WindowsBildirimi || !Visible || WindowState == FormWindowState.Minimized)
             {
-                WindowsBildirimiGoster(bildirim.Baslik, bildirim.Metin);
+                WindowsBildirimiGoster(bildirim.Baslik, bildirim.Metin, bildirim.Uyari ? ToolTipIcon.Warning : ToolTipIcon.Info);
                 return;
             }
 
@@ -259,35 +396,13 @@ namespace FilamentDeposu
         }
 
         /// <summary>
-        /// Windows bildirimi gösterir (ör. baskı başında filament yetmeyecek): bildirim merkezinde kalır,
-        /// uygulama arkada ya da simge durumundayken de görünür. Bunun için sistem tepsisine uygulamanın
-        /// simgesi konur; bildirime ya da simgeye tıklanınca pencere öne gelir.
+        /// Windows bildirimi gösterir (tepsideki simgeden): bildirim merkezinde kalır, uygulama tepsideyken ya da
+        /// simge durumundayken de görünür. Bildirime tıklanınca pencere açılır.
         /// </summary>
-        private void WindowsBildirimiGoster(string baslik, string metin)
+        private void WindowsBildirimiGoster(string baslik, string metin, ToolTipIcon simge)
         {
-            if (_tepsiSimgesi == null)
-            {
-                _tepsiLogosu = Tema.LogoSimgesi(32);
-                _tepsiSimgesi = new NotifyIcon { Icon = _tepsiLogosu, Text = "Filament Deposu" };
-                _tepsiSimgesi.BalloonTipClicked += (_, _) => PencereyiOneGetir();
-                _tepsiSimgesi.MouseClick += (_, e) =>
-                {
-                    if (e.Button == MouseButtons.Left)
-                        PencereyiOneGetir();
-                };
-            }
-            _tepsiSimgesi.Visible = true;
             // Windows başlığı 63, metni 255 karakterle sınırlar; ayrıntılar şeritteki notta.
-            _tepsiSimgesi.ShowBalloonTip(15000, Kisalt(baslik, 63), Kisalt(metin, 255), ToolTipIcon.Warning);
-        }
-
-        private void PencereyiOneGetir()
-        {
-            if (IsDisposed)
-                return;
-            if (WindowState == FormWindowState.Minimized)
-                WindowState = FormWindowState.Normal;
-            Activate();
+            _tepsiSimgesi.ShowBalloonTip(15000, Kisalt(baslik, 63), Kisalt(metin.Length > 0 ? metin : baslik, 255), simge);
         }
 
         private static string Kisalt(string metin, int sinir) =>
