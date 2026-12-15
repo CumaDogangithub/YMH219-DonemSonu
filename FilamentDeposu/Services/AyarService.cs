@@ -8,6 +8,7 @@ namespace FilamentDeposu.Services
     public class AyarService
     {
         public const string GuvenlikPayiAnahtari = "GuvenlikPayiYuzde";
+        public const string TepsiBilgisiAnahtari = "TepsiBilgisiGosterildi";
         public const double VarsayilanGuvenlikPayi = 10;
         public const double EnFazlaGuvenlikPayi = 50;
 
@@ -27,6 +28,14 @@ namespace FilamentDeposu.Services
                 throw new ArgumentOutOfRangeException(nameof(yuzde), $"Güvenlik payı %0 ile %{EnFazlaGuvenlikPayi:0} arasında olmalı.");
             Yaz(GuvenlikPayiAnahtari, Math.Round(yuzde, 1).ToString(CultureInfo.InvariantCulture));
         }
+
+        /// <summary>
+        /// Pencere ilk kez kapatılınca "uygulama tepside çalışmaya devam ediyor" bilgisi gösterildi mi?
+        /// (Bir kez gösterilir.)
+        /// </summary>
+        public bool TepsiBilgisiGosterildi() => Oku(TepsiBilgisiAnahtari) == "1";
+
+        public void TepsiBilgisiGosterildiOlarakIsaretle() => Yaz(TepsiBilgisiAnahtari, "1");
 
         private static string? Oku(string anahtar)
         {

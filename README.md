@@ -17,6 +17,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 - **AMS'den oku:** yazıcının AMS yuvalarındaki filamentleri uygulamadaki makaralarla karşılaştırıp farkları gösteriyor
 - **Otomatik baskı kaydı:** Bambu Studio'dan gönderilen baskı başlayınca geçmişe ekleniyor ve gramlar makaralardan düşülüyor; baskı iptal edilir ya da yarıda kalırsa kullanılmayan filament geri ekleniyor
 - **Filament uyarısı:** baskı başlarken makaradaki filament yetmeyecekse ya da güvenlik payının altında kalıyorsa Windows bildirimi geliyor
+- **Sistem tepsisinde çalışma:** pencere kapatılınca uygulama kapanmıyor, tepside yazıcıyı izlemeye devam ediyor; istenirse Windows açılınca kendiliğinden başlıyor (Ayarlar)
 
 ## Kullanılan teknolojiler
 
@@ -32,7 +33,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 2. `FilamentDeposu/FilamentDeposu.slnx` dosyasını açıp **F5** ile çalıştır. Veritabanı (`filament_takip.db`) ilk açılışta programın klasöründe oluşuyor.
 3. Yazıcıyı bağlamak için ana ekrandaki yazıcı şeridine tıklayıp yazıcının IP adresini, seri numarasını ve erişim kodunu gir. Erişim kodu Windows'un şifrelemesiyle (DPAPI) saklanıyor.
 
-Yazıcının LAN Only modunda olması gerekmiyor; uygulama yazıcıya komut göndermiyor, sadece durumunu okuyor. Otomatik baskı kaydı için baskı sırasında uygulamanın açık olması gerekiyor.
+Yazıcının LAN Only modunda olması gerekmiyor; uygulama yazıcıya komut göndermiyor, sadece durumunu okuyor. Otomatik baskı kaydı için baskı sırasında uygulamanın açık olması (tepside çalışması yeterli) gerekiyor. Uygulamayı tamamen kapatmak için tepsideki simgeye sağ tıklayıp **Çıkış**'ı seç.
 
 ## Testler
 

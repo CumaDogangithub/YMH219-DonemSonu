@@ -35,6 +35,10 @@
             lblPay = new DevExpress.XtraEditors.LabelControl();
             spnPay = new DevExpress.XtraEditors.SpinEdit();
             lblPayAciklama = new DevExpress.XtraEditors.LabelControl();
+            pnlUygulama = new DevExpress.XtraEditors.PanelControl();
+            lblBolumUygulama = new DevExpress.XtraEditors.LabelControl();
+            chkWindowsBaslat = new DevExpress.XtraEditors.CheckEdit();
+            lblWindowsBaslatAciklama = new DevExpress.XtraEditors.LabelControl();
             pnlYazici = new DevExpress.XtraEditors.PanelControl();
             lblBolumYazici = new DevExpress.XtraEditors.LabelControl();
             lblIp = new DevExpress.XtraEditors.LabelControl();
@@ -51,6 +55,9 @@
             ((System.ComponentModel.ISupportInitialize)pnlKart).BeginInit();
             pnlKart.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)spnPay.Properties).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)pnlUygulama).BeginInit();
+            pnlUygulama.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)chkWindowsBaslat.Properties).BeginInit();
             ((System.ComponentModel.ISupportInitialize)pnlYazici).BeginInit();
             pnlYazici.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)txtIp.Properties).BeginInit();
@@ -135,6 +142,53 @@
             lblPayAciklama.TabIndex = 3;
             lblPayAciklama.Text = "Makarada gerekenden bu kadar fazla filament yoksa sonuç \"Sınırda\" olur. Örnek: %10 iken 100 g'lık baskı için 110 g istenir.";
             //
+            // pnlUygulama
+            //
+            pnlUygulama.Appearance.BackColor = System.Drawing.Color.White;
+            pnlUygulama.Appearance.BorderColor = System.Drawing.Color.FromArgb(229, 231, 235);
+            pnlUygulama.Appearance.Options.UseBackColor = true;
+            pnlUygulama.Appearance.Options.UseBorderColor = true;
+            pnlUygulama.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.Simple;
+            pnlUygulama.Controls.Add(lblBolumUygulama);
+            pnlUygulama.Controls.Add(chkWindowsBaslat);
+            pnlUygulama.Controls.Add(lblWindowsBaslatAciklama);
+            pnlUygulama.Location = new System.Drawing.Point(20, 204);
+            pnlUygulama.Name = "pnlUygulama";
+            pnlUygulama.Size = new System.Drawing.Size(460, 112);
+            pnlUygulama.TabIndex = 3;
+            //
+            // lblBolumUygulama
+            //
+            lblBolumUygulama.Appearance.Font = new System.Drawing.Font("Segoe UI Semibold", 8F);
+            lblBolumUygulama.Appearance.ForeColor = System.Drawing.Color.FromArgb(234, 88, 12);
+            lblBolumUygulama.Appearance.Options.UseFont = true;
+            lblBolumUygulama.Appearance.Options.UseForeColor = true;
+            lblBolumUygulama.Location = new System.Drawing.Point(16, 12);
+            lblBolumUygulama.Name = "lblBolumUygulama";
+            lblBolumUygulama.TabIndex = 0;
+            lblBolumUygulama.Text = "UYGULAMA";
+            //
+            // chkWindowsBaslat
+            //
+            chkWindowsBaslat.Location = new System.Drawing.Point(14, 36);
+            chkWindowsBaslat.Name = "chkWindowsBaslat";
+            chkWindowsBaslat.Properties.Caption = "Windows açılınca başlat";
+            chkWindowsBaslat.Size = new System.Drawing.Size(300, 24);
+            chkWindowsBaslat.TabIndex = 1;
+            //
+            // lblWindowsBaslatAciklama
+            //
+            lblWindowsBaslatAciklama.Appearance.ForeColor = System.Drawing.Color.FromArgb(107, 114, 128);
+            lblWindowsBaslatAciklama.Appearance.Options.UseForeColor = true;
+            lblWindowsBaslatAciklama.Appearance.Options.UseTextOptions = true;
+            lblWindowsBaslatAciklama.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+            lblWindowsBaslatAciklama.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
+            lblWindowsBaslatAciklama.Location = new System.Drawing.Point(16, 64);
+            lblWindowsBaslatAciklama.Name = "lblWindowsBaslatAciklama";
+            lblWindowsBaslatAciklama.Size = new System.Drawing.Size(428, 36);
+            lblWindowsBaslatAciklama.TabIndex = 2;
+            lblWindowsBaslatAciklama.Text = "Bilgisayar açılınca uygulama pencere açılmadan sistem tepsisinde başlar ve yazıcıyı izler.";
+            //
             // pnlYazici
             //
             pnlYazici.Appearance.BackColor = System.Drawing.Color.White;
@@ -152,10 +206,10 @@
             pnlYazici.Controls.Add(btnTestEt);
             pnlYazici.Controls.Add(lblYaziciSonuc);
             pnlYazici.Controls.Add(lblYaziciAciklama);
-            pnlYazici.Location = new System.Drawing.Point(20, 204);
+            pnlYazici.Location = new System.Drawing.Point(20, 328);
             pnlYazici.Name = "pnlYazici";
             pnlYazici.Size = new System.Drawing.Size(460, 252);
-            pnlYazici.TabIndex = 3;
+            pnlYazici.TabIndex = 4;
             //
             // lblBolumYazici
             //
@@ -251,10 +305,10 @@
             // btnVazgec
             //
             btnVazgec.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            btnVazgec.Location = new System.Drawing.Point(268, 472);
+            btnVazgec.Location = new System.Drawing.Point(268, 596);
             btnVazgec.Name = "btnVazgec";
             btnVazgec.Size = new System.Drawing.Size(100, 36);
-            btnVazgec.TabIndex = 4;
+            btnVazgec.TabIndex = 5;
             btnVazgec.Text = "Vazgeç";
             //
             // btnKaydet
@@ -265,10 +319,10 @@
             btnKaydet.Appearance.Options.UseBackColor = true;
             btnKaydet.Appearance.Options.UseFont = true;
             btnKaydet.Appearance.Options.UseForeColor = true;
-            btnKaydet.Location = new System.Drawing.Point(376, 472);
+            btnKaydet.Location = new System.Drawing.Point(376, 596);
             btnKaydet.Name = "btnKaydet";
             btnKaydet.Size = new System.Drawing.Size(104, 36);
-            btnKaydet.TabIndex = 5;
+            btnKaydet.TabIndex = 6;
             btnKaydet.Text = "Kaydet";
             btnKaydet.Click += btnKaydet_Click;
             //
@@ -278,10 +332,11 @@
             AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             CancelButton = btnVazgec;
-            ClientSize = new System.Drawing.Size(500, 526);
+            ClientSize = new System.Drawing.Size(500, 650);
             Controls.Add(lblBaslik);
             Controls.Add(lblAciklama);
             Controls.Add(pnlKart);
+            Controls.Add(pnlUygulama);
             Controls.Add(pnlYazici);
             Controls.Add(btnVazgec);
             Controls.Add(btnKaydet);
@@ -296,6 +351,10 @@
             pnlKart.ResumeLayout(false);
             pnlKart.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)spnPay.Properties).EndInit();
+            ((System.ComponentModel.ISupportInitialize)pnlUygulama).EndInit();
+            pnlUygulama.ResumeLayout(false);
+            pnlUygulama.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)chkWindowsBaslat.Properties).EndInit();
             ((System.ComponentModel.ISupportInitialize)pnlYazici).EndInit();
             pnlYazici.ResumeLayout(false);
             pnlYazici.PerformLayout();
@@ -315,6 +374,10 @@
         private DevExpress.XtraEditors.LabelControl lblPay;
         private DevExpress.XtraEditors.SpinEdit spnPay;
         private DevExpress.XtraEditors.LabelControl lblPayAciklama;
+        private DevExpress.XtraEditors.PanelControl pnlUygulama;
+        private DevExpress.XtraEditors.LabelControl lblBolumUygulama;
+        private DevExpress.XtraEditors.CheckEdit chkWindowsBaslat;
+        private DevExpress.XtraEditors.LabelControl lblWindowsBaslatAciklama;
         private DevExpress.XtraEditors.PanelControl pnlYazici;
         private DevExpress.XtraEditors.LabelControl lblBolumYazici;
         private DevExpress.XtraEditors.LabelControl lblIp;
