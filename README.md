@@ -18,11 +18,12 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 - **Otomatik baskı kaydı:** Bambu Studio'dan gönderilen baskı başlayınca geçmişe ekleniyor ve gramlar makaralardan düşülüyor; baskı iptal edilir ya da yarıda kalırsa kullanılmayan filament geri ekleniyor
 - **Filament uyarısı:** baskı başlarken makaradaki filament yetmeyecekse ya da güvenlik payının altında kalıyorsa Windows bildirimi geliyor
 - **Sistem tepsisinde çalışma:** pencere kapatılınca uygulama kapanmıyor, tepside yazıcıyı izlemeye devam ediyor; istenirse Windows açılınca kendiliğinden başlıyor (Ayarlar)
+- **Raporlar:** aylık harcanan filament, baskı sonuçları, malzeme ve renk dağılımı grafikleri; başarısız baskı oranı ve boşa giden filament
 
 ## Kullanılan teknolojiler
 
 - C#, .NET 10, Windows Forms
-- DevExpress WinForms 26.1
+- DevExpress WinForms 26.1 (grafikler için DevExpress Charts)
 - SQLite + Entity Framework Core
 - MQTTnet (yazıcı bağlantısı), Newtonsoft.Json
 - MSTest (birim testleri)

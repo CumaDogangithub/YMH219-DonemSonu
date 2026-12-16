@@ -32,6 +32,7 @@
             flpAksiyonlar = new FlowLayoutPanel();
             btnYeniMakara = new DevExpress.XtraEditors.SimpleButton();
             btnGecmis = new DevExpress.XtraEditors.SimpleButton();
+            btnRaporlar = new DevExpress.XtraEditors.SimpleButton();
             btnDisaAktar = new DevExpress.XtraEditors.SimpleButton();
             btnYenile = new DevExpress.XtraEditors.SimpleButton();
             btnYetecekMi = new DevExpress.XtraEditors.SimpleButton();
@@ -116,14 +117,15 @@
             flpAksiyonlar.Controls.Add(btnYeniMakara);
             flpAksiyonlar.Controls.Add(btnYetecekMi);
             flpAksiyonlar.Controls.Add(btnGecmis);
+            flpAksiyonlar.Controls.Add(btnRaporlar);
             flpAksiyonlar.Controls.Add(btnDisaAktar);
             flpAksiyonlar.Controls.Add(btnYenile);
             flpAksiyonlar.Controls.Add(btnAyarlar);
             flpAksiyonlar.Dock = DockStyle.Right;
             flpAksiyonlar.FlowDirection = FlowDirection.RightToLeft;
-            flpAksiyonlar.Location = new Point(486, 0);
+            flpAksiyonlar.Location = new Point(366, 0);
             flpAksiyonlar.Name = "flpAksiyonlar";
-            flpAksiyonlar.Size = new Size(762, 66);
+            flpAksiyonlar.Size = new Size(882, 66);
             flpAksiyonlar.TabIndex = 2;
             flpAksiyonlar.WrapContents = false;
             // 
@@ -135,7 +137,7 @@
             btnYeniMakara.Appearance.Options.UseBackColor = true;
             btnYeniMakara.Appearance.Options.UseFont = true;
             btnYeniMakara.Appearance.Options.UseForeColor = true;
-            btnYeniMakara.Location = new Point(616, 14);
+            btnYeniMakara.Location = new Point(736, 14);
             btnYeniMakara.Margin = new Padding(8, 14, 0, 0);
             btnYeniMakara.Name = "btnYeniMakara";
             btnYeniMakara.Size = new Size(146, 36);
@@ -145,7 +147,7 @@
             // 
             // btnGecmis
             // 
-            btnGecmis.Location = new Point(308, 14);
+            btnGecmis.Location = new Point(428, 14);
             btnGecmis.Margin = new Padding(8, 14, 0, 0);
             btnGecmis.Name = "btnGecmis";
             btnGecmis.Size = new Size(142, 36);
@@ -153,13 +155,24 @@
             btnGecmis.Text = "Baskı Geçmişi";
             btnGecmis.Click += btnGecmis_Click;
             // 
+            // btnRaporlar
+            // 
+            btnRaporlar.Location = new Point(308, 14);
+            btnRaporlar.Margin = new Padding(8, 14, 0, 0);
+            btnRaporlar.Name = "btnRaporlar";
+            btnRaporlar.Size = new Size(112, 36);
+            btnRaporlar.TabIndex = 3;
+            btnRaporlar.Text = "Raporlar";
+            btnRaporlar.ToolTip = "Aylık harcanan filament, malzeme ve renk dağılımı, başarısız baskı oranı";
+            btnRaporlar.Click += btnRaporlar_Click;
+            // 
             // btnDisaAktar
             // 
             btnDisaAktar.Location = new Point(162, 14);
             btnDisaAktar.Margin = new Padding(8, 14, 0, 0);
             btnDisaAktar.Name = "btnDisaAktar";
             btnDisaAktar.Size = new Size(138, 36);
-            btnDisaAktar.TabIndex = 3;
+            btnDisaAktar.TabIndex = 4;
             btnDisaAktar.Text = "Excel'e Aktar";
             btnDisaAktar.Click += btnDisaAktar_Click;
             // 
@@ -169,7 +182,7 @@
             btnYenile.Margin = new Padding(8, 14, 0, 0);
             btnYenile.Name = "btnYenile";
             btnYenile.Size = new Size(98, 36);
-            btnYenile.TabIndex = 4;
+            btnYenile.TabIndex = 5;
             btnYenile.Text = "Yenile";
             btnYenile.Click += btnYenile_Click;
             // 
@@ -179,7 +192,7 @@
             btnYetecekMi.Appearance.ForeColor = Color.FromArgb(234, 88, 12);
             btnYetecekMi.Appearance.Options.UseFont = true;
             btnYetecekMi.Appearance.Options.UseForeColor = true;
-            btnYetecekMi.Location = new Point(458, 14);
+            btnYetecekMi.Location = new Point(578, 14);
             btnYetecekMi.Margin = new Padding(8, 14, 0, 0);
             btnYetecekMi.Name = "btnYetecekMi";
             btnYetecekMi.Size = new Size(150, 36);
@@ -194,7 +207,7 @@
             btnAyarlar.Margin = new Padding(8, 14, 0, 0);
             btnAyarlar.Name = "btnAyarlar";
             btnAyarlar.Size = new Size(40, 36);
-            btnAyarlar.TabIndex = 5;
+            btnAyarlar.TabIndex = 6;
             btnAyarlar.ToolTip = "Ayarlar";
             btnAyarlar.Click += btnAyarlar_Click;
             // 
@@ -663,7 +676,7 @@
             Controls.Add(pnlYaziciYeri);
             Controls.Add(tlpOzet);
             Controls.Add(pnlBaslik);
-            MinimumSize = new Size(1100, 700);
+            MinimumSize = new Size(1160, 700);
             Name = "Form1";
             Padding = new Padding(16);
             StartPosition = FormStartPosition.CenterScreen;
@@ -701,6 +714,7 @@
         private System.Windows.Forms.FlowLayoutPanel flpAksiyonlar;
         private DevExpress.XtraEditors.SimpleButton btnYeniMakara;
         private DevExpress.XtraEditors.SimpleButton btnGecmis;
+        private DevExpress.XtraEditors.SimpleButton btnRaporlar;
         private DevExpress.XtraEditors.SimpleButton btnDisaAktar;
         private DevExpress.XtraEditors.SimpleButton btnYenile;
         private DevExpress.XtraEditors.SimpleButton btnYetecekMi;

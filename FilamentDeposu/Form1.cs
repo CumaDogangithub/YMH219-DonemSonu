@@ -116,6 +116,7 @@ namespace FilamentDeposu
             DugmeSimgesi(btnYenile, Tema.SimgeYenile, Tema.GriYazi);
             DugmeSimgesi(btnDisaAktar, Tema.SimgeIndir, Tema.GriYazi);
             DugmeSimgesi(btnGecmis, Tema.SimgeGecmis, Tema.GriYazi);
+            DugmeSimgesi(btnRaporlar, Tema.SimgeGrafik, Tema.GriYazi);
             DugmeSimgesi(btnYetecekMi, Tema.SimgeHesap, Tema.VurguKoyu);
             DugmeSimgesi(btnAyarlar, Tema.SimgeAyarlar, Tema.GriYazi);
             DugmeSimgesi(btnDuzenle, Tema.SimgeDuzenle, Tema.KoyuYazi);
@@ -931,6 +932,13 @@ namespace FilamentDeposu
             // Geçmişten baskı silindiyse gramlar makaralara geri eklendi; listeyi yenile.
             if (pencere.DegisiklikVar)
                 MakaralariYukle(SeciliMakara()?.Id);
+        }
+
+        /// <summary>Raporlar: aylık harcanan filament, baskı sonuçları, malzeme ve renk dağılımı.</summary>
+        private void btnRaporlar_Click(object sender, EventArgs e)
+        {
+            using var pencere = new RaporlarForm(new RaporService());
+            pencere.ShowDialog(this);
         }
 
         /// <summary>"Yetecek mi?" / baskı kaydı penceresi. Baskı kaydedilirse makaralar yeniden okunur.</summary>
