@@ -50,6 +50,19 @@ namespace FilamentDeposu.Services
         public IReadOnlyList<Dilim> Malzemeler { get; init; } = [];
         public IReadOnlyList<Dilim> Renkler { get; init; } = [];
         public IReadOnlyList<SonucDilimi> Sonuclar { get; init; } = [];
+
+        /// <summary>Dışa aktarılan dosyalarda: "Son 12 ay (Oca 2026 – Ara 2026)", "Tüm zamanlar (Haz 2026 – Ara 2026)".</summary>
+        public string DonemMetni
+        {
+            get
+            {
+                string ad = Donem == RaporDonemi.Son12Ay ? "Son 12 ay" : "Tüm zamanlar";
+                if (Aylik.Count == 0)
+                    return ad;
+                string aralik = Aylik.Count == 1 ? Aylik[0].Etiket : $"{Aylik[0].Etiket} – {Aylik[^1].Etiket}";
+                return $"{ad} ({aralik})";
+            }
+        }
     }
 
     /// <summary>

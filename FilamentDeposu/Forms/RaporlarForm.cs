@@ -1,4 +1,5 @@
-﻿using DevExpress.Utils;
+﻿using System.Diagnostics;
+using DevExpress.Utils;
 using DevExpress.XtraCharts;
 using DevExpress.XtraEditors;
 using FilamentDeposu.Services;
@@ -8,6 +9,7 @@ namespace FilamentDeposu.Forms
     /// <summary>
     /// Raporlar: baskı geçmişinden aylık harcanan filament, baskı sonuçları, malzeme ve renk dağılımı,
     /// başarısız baskı oranı. Grafikler DevExpress ChartControl ile kodda oluşturulup tasarımcıdaki panellere konur.
+    /// Rapor PDF (<see cref="RaporPdf"/>) ya da Excel (<see cref="RaporExcel"/>) dosyası olarak kaydedilebilir.
     /// </summary>
     public partial class RaporlarForm : XtraForm
     {
@@ -37,6 +39,7 @@ namespace FilamentDeposu.Forms
         private readonly ChartControl _grafikMalzemeler = YeniGrafik();
         private readonly ChartControl _grafikRenkler = YeniGrafik();
         private bool _yuklendi;
+        private BaskiRaporu? _rapor;   // ekrandaki rapor; dışa aktarılan budur
 
         public RaporlarForm(RaporService servis)
         {
@@ -56,12 +59,10 @@ namespace FilamentDeposu.Forms
             GrafigiYerlestir(pnlMalzemeler, _grafikMalzemeler);
             GrafigiYerlestir(pnlRenkler, _grafikRenkler);
 
-            // Değeri 0 olan aylarda sütunun üstüne "0 g" yazılmasın.
-            _grafikAylik.CustomDrawSeriesPoint += (_, e) =>
-            {
-                if (e.SeriesPoint.Values.Length > 0 && e.SeriesPoint.Values[0] <= 0)
-                    e.LabelText = string.Empty;
-            };
+            _grafikAylik.CustomDrawSeriesPoint += SifirEtiketiniGizle;
+
+            btnPdf.ImageOptions.Image = Tema.Simge(Tema.SimgeIndir, Tema.GriYazi, S(16));
+            btnExcel.ImageOptions.Image = Tema.Simge(Tema.SimgeIndir, Tema.GriYazi, S(16));
 
             cmbDonem.Properties.Items.AddRange(new object[] { "Son 12 ay", "Tüm zamanlar" });
             cmbDonem.SelectedIndex = 0;
@@ -84,6 +85,13 @@ namespace FilamentDeposu.Forms
         {
             panel.Controls.Add(grafik);
             grafik.BringToFront();   // başlık üstte kalsın, grafik kalan alanı doldursun
+        }
+
+        /// <summary>Aylık grafikte değeri 0 olan ayların sütun üstüne "0 g" yazılmasın.</summary>
+        private static void SifirEtiketiniGizle(object? sender, CustomDrawSeriesPointEventArgs e)
+        {
+            if (e.SeriesPoint.Values.Length > 0 && e.SeriesPoint.Values[0] <= 0)
+                e.LabelText = string.Empty;
         }
 
         private void RaporlarForm_Load(object sender, EventArgs e)
@@ -109,22 +117,31 @@ namespace FilamentDeposu.Forms
             }
             catch (Exception ex)
             {
-                XtraMessageBox.Show(this, "Raporlar hazırlanamadı.\n\n" + (ex.InnerException?.Message ?? ex.Message),
-                    "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                _rapor = null;
+                btnPdf.Enabled = btnExcel.Enabled = false;
+                Hata("Raporlar hazırlanamadı", ex);
                 return;
             }
 
+            _rapor = rapor;
+            btnPdf.Enabled = btnExcel.Enabled = true;
             KartlariDoldur(rapor);
-            AylikGrafigiDoldur(rapor);
-            HalkaGrafigiDoldur(_grafikSonuclar,
+            GrafikleriDoldur(rapor, _grafikAylik, _grafikSonuclar, _grafikMalzemeler, _grafikRenkler);
+        }
+
+        private static void GrafikleriDoldur(BaskiRaporu rapor, ChartControl aylik, ChartControl sonuclar,
+                                             ChartControl malzemeler, ChartControl renkler)
+        {
+            AylikGrafigiDoldur(aylik, rapor);
+            HalkaGrafigiDoldur(sonuclar,
                 rapor.Sonuclar.Select(s => (s.Ad, (double)s.Adet, SonucRengi(s.Durum))).ToList(),
                 $"{rapor.Sonuclar.Sum(s => s.Adet)} baskı",
                 "{A}: {V} baskı ({VP:P0})");
-            HalkaGrafigiDoldur(_grafikMalzemeler,
+            HalkaGrafigiDoldur(malzemeler,
                 rapor.Malzemeler.Select((d, i) => (d.Ad, d.Gram, d.Ad == RaporService.Diger ? Palet[^1] : Palet[i % (Palet.Length - 1)])).ToList(),
                 GramYazisi(rapor.Malzemeler.Sum(d => d.Gram)),
                 "{A}: {V:0.#} g ({VP:P0})");
-            HalkaGrafigiDoldur(_grafikRenkler,
+            HalkaGrafigiDoldur(renkler,
                 rapor.Renkler.Select(d => (d.Ad, d.Gram, Tema.RenkCevir(d.RenkKodu))).ToList(),
                 GramYazisi(rapor.Renkler.Sum(d => d.Gram)),
                 "{A}: {V:0.#} g ({VP:P0})");
@@ -149,9 +166,9 @@ namespace FilamentDeposu.Forms
         }
 
         /// <summary>Aylık harcanan gram: her ay bir sütun. Hiç harcama yoksa grafik boş yazısını gösterir.</summary>
-        private void AylikGrafigiDoldur(BaskiRaporu rapor)
+        private static void AylikGrafigiDoldur(ChartControl grafik, BaskiRaporu rapor)
         {
-            _grafikAylik.Series.Clear();
+            grafik.Series.Clear();
             if (rapor.Aylik.All(a => a.Gram <= 0))
                 return;
 
@@ -174,9 +191,9 @@ namespace FilamentDeposu.Forms
             seri.Label.LineVisibility = DefaultBoolean.False;
             ((BarSeriesLabel)seri.Label).ShowForZeroValues = false;
             ((BarSeriesLabel)seri.Label).Position = BarSeriesLabelPosition.Top;
-            _grafikAylik.Series.Add(seri);
+            grafik.Series.Add(seri);
 
-            if (_grafikAylik.Diagram is XYDiagram diyagram)
+            if (grafik.Diagram is XYDiagram diyagram)
             {
                 diyagram.DefaultPane.BorderVisible = false;
                 diyagram.AxisX.Color = Tema.Kenar;
@@ -238,6 +255,107 @@ namespace FilamentDeposu.Forms
             grafik.Legend.BackColor = Color.Transparent;
             grafik.Legend.Font = Tema.Normal;
             grafik.Legend.TextColor = Tema.KoyuYazi;
+        }
+
+        private void btnPdf_Click(object sender, EventArgs e)
+        {
+            if (_rapor is not BaskiRaporu rapor || DosyaSec("PDF dosyası (*.pdf)|*.pdf", "pdf") is not string dosya)
+                return;
+
+            var grafikler = new List<(string Baslik, ChartControl Grafik)>();
+            try
+            {
+                Cursor = Cursors.WaitCursor;
+                grafikler = BaskiIcinGrafikler(rapor);
+                RaporPdf.Kaydet(dosya, rapor.DonemMetni, new[] { _kartHarcanan, _kartBaskilar, _kartBasarisiz, _kartBosa },
+                                lblNot.Text, grafikler);
+            }
+            catch (Exception ex)
+            {
+                Hata("PDF dosyası oluşturulamadı", ex);
+                return;
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+                foreach (var (_, grafik) in grafikler)
+                    grafik.Dispose();
+            }
+            AcilsinMi(dosya, "PDF'e aktarıldı");
+        }
+
+        private void btnExcel_Click(object sender, EventArgs e)
+        {
+            if (_rapor is not BaskiRaporu rapor || DosyaSec("Excel dosyası (*.xlsx)|*.xlsx", "xlsx") is not string dosya)
+                return;
+
+            try
+            {
+                RaporExcel.Kaydet(rapor, dosya);
+            }
+            catch (Exception ex)
+            {
+                Hata("Excel dosyası oluşturulamadı", ex);
+                return;
+            }
+            AcilsinMi(dosya, "Excel'e aktarıldı");
+        }
+
+        /// <summary>
+        /// PDF'e basılacak grafikler: penceredekiler pencerenin boyutuna göre değiştiği için aynı verilerle
+        /// sabit boyutlu yenileri oluşturulur; böylece kağıtta hep aynı görünürler. Kullanan Dispose etmeli.
+        /// Grafik kağıda kendi boyutunda basılır (1 piksel = 1/96 inç); A4'te kenar boşlukları dışında
+        /// yaklaşık 679 piksel genişlik kalır.
+        /// </summary>
+        private List<(string Baslik, ChartControl Grafik)> BaskiIcinGrafikler(BaskiRaporu rapor)
+        {
+            ChartControl aylik = YeniGrafik(), sonuclar = YeniGrafik(), malzemeler = YeniGrafik(), renkler = YeniGrafik();
+            aylik.CustomDrawSeriesPoint += SifirEtiketiniGizle;
+            GrafikleriDoldur(rapor, aylik, sonuclar, malzemeler, renkler);
+
+            aylik.Size = new Size(676, 270);
+            foreach (ChartControl halka in new[] { sonuclar, malzemeler, renkler })
+                halka.Size = new Size(676, 280);
+
+            return new()
+            {
+                (lblAylik.Text, aylik),
+                (lblSonuclar.Text, sonuclar),
+                (lblMalzemeler.Text, malzemeler),
+                (lblRenkler.Text, renkler)
+            };
+        }
+
+        /// <summary>Kaydetme penceresi; vazgeçilirse null.</summary>
+        private string? DosyaSec(string filtre, string uzanti)
+        {
+            using var kaydet = new SaveFileDialog
+            {
+                Filter = filtre,
+                FileName = $"filament_raporu_{DateTime.Now:yyyy-MM-dd}.{uzanti}"
+            };
+            return kaydet.ShowDialog(this) == DialogResult.OK ? kaydet.FileName : null;
+        }
+
+        private void AcilsinMi(string dosya, string baslik)
+        {
+            if (XtraMessageBox.Show(this, $"Rapor kaydedildi:\n{dosya}\n\nDosya açılsın mı?", baslik,
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes)
+                return;
+            try
+            {
+                Process.Start(new ProcessStartInfo(dosya) { UseShellExecute = true });
+            }
+            catch (Exception ex)   // bilgisayarda bu dosyayı açan program yoksa
+            {
+                Hata("Dosya açılamadı", ex);
+            }
+        }
+
+        private void Hata(string baslik, Exception ex)
+        {
+            XtraMessageBox.Show(this, $"{baslik}.\n\n{ex.InnerException?.Message ?? ex.Message}", "Hata",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
         private static Color SonucRengi(string durum) => durum switch

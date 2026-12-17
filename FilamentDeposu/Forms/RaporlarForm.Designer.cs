@@ -33,6 +33,8 @@
             lblAciklama = new DevExpress.XtraEditors.LabelControl();
             lblDonem = new DevExpress.XtraEditors.LabelControl();
             cmbDonem = new DevExpress.XtraEditors.ComboBoxEdit();
+            btnPdf = new DevExpress.XtraEditors.SimpleButton();
+            btnExcel = new DevExpress.XtraEditors.SimpleButton();
             tlpKartlar = new System.Windows.Forms.TableLayoutPanel();
             tlpGrafikler = new System.Windows.Forms.TableLayoutPanel();
             pnlAylik = new DevExpress.XtraEditors.PanelControl();
@@ -69,6 +71,8 @@
             pnlUst.Controls.Add(lblAciklama);
             pnlUst.Controls.Add(lblDonem);
             pnlUst.Controls.Add(cmbDonem);
+            pnlUst.Controls.Add(btnPdf);
+            pnlUst.Controls.Add(btnExcel);
             pnlUst.Dock = System.Windows.Forms.DockStyle.Top;
             pnlUst.Location = new System.Drawing.Point(16, 16);
             pnlUst.Name = "pnlUst";
@@ -100,7 +104,7 @@
             lblDonem.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
             lblDonem.Appearance.ForeColor = System.Drawing.Color.FromArgb(107, 114, 128);
             lblDonem.Appearance.Options.UseForeColor = true;
-            lblDonem.Location = new System.Drawing.Point(828, 24);
+            lblDonem.Location = new System.Drawing.Point(570, 24);
             lblDonem.Name = "lblDonem";
             lblDonem.TabIndex = 2;
             lblDonem.Text = "Dönem";
@@ -108,12 +112,36 @@
             // cmbDonem
             //
             cmbDonem.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
-            cmbDonem.Location = new System.Drawing.Point(876, 18);
+            cmbDonem.Location = new System.Drawing.Point(618, 18);
             cmbDonem.Name = "cmbDonem";
             cmbDonem.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
-            cmbDonem.Size = new System.Drawing.Size(192, 28);
+            cmbDonem.Size = new System.Drawing.Size(160, 28);
             cmbDonem.TabIndex = 3;
             cmbDonem.SelectedIndexChanged += cmbDonem_SelectedIndexChanged;
+            //
+            // btnPdf
+            //
+            btnPdf.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+            btnPdf.Enabled = false;
+            btnPdf.Location = new System.Drawing.Point(794, 14);
+            btnPdf.Name = "btnPdf";
+            btnPdf.Size = new System.Drawing.Size(128, 36);
+            btnPdf.TabIndex = 4;
+            btnPdf.Text = "PDF'e Aktar";
+            btnPdf.ToolTip = "Özet kartlarını ve grafikleri PDF dosyası olarak kaydet";
+            btnPdf.Click += btnPdf_Click;
+            //
+            // btnExcel
+            //
+            btnExcel.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+            btnExcel.Enabled = false;
+            btnExcel.Location = new System.Drawing.Point(930, 14);
+            btnExcel.Name = "btnExcel";
+            btnExcel.Size = new System.Drawing.Size(138, 36);
+            btnExcel.TabIndex = 5;
+            btnExcel.Text = "Excel'e Aktar";
+            btnExcel.ToolTip = "Rapordaki sayıları Excel dosyası olarak kaydet (özet, aylık, malzeme, renk, sonuç sayfaları)";
+            btnExcel.Click += btnExcel_Click;
             //
             // tlpKartlar
             //
@@ -346,6 +374,8 @@
         private DevExpress.XtraEditors.LabelControl lblAciklama;
         private DevExpress.XtraEditors.LabelControl lblDonem;
         private DevExpress.XtraEditors.ComboBoxEdit cmbDonem;
+        private DevExpress.XtraEditors.SimpleButton btnPdf;
+        private DevExpress.XtraEditors.SimpleButton btnExcel;
         private System.Windows.Forms.TableLayoutPanel tlpKartlar;
         private System.Windows.Forms.TableLayoutPanel tlpGrafikler;
         private DevExpress.XtraEditors.PanelControl pnlAylik;

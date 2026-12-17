@@ -18,7 +18,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 - **Otomatik baskı kaydı:** Bambu Studio'dan gönderilen baskı başlayınca geçmişe ekleniyor ve gramlar makaralardan düşülüyor; baskı iptal edilir ya da yarıda kalırsa kullanılmayan filament geri ekleniyor
 - **Filament uyarısı:** baskı başlarken makaradaki filament yetmeyecekse ya da güvenlik payının altında kalıyorsa Windows bildirimi geliyor
 - **Sistem tepsisinde çalışma:** pencere kapatılınca uygulama kapanmıyor, tepside yazıcıyı izlemeye devam ediyor; istenirse Windows açılınca kendiliğinden başlıyor (Ayarlar)
-- **Raporlar:** aylık harcanan filament, baskı sonuçları, malzeme ve renk dağılımı grafikleri; başarısız baskı oranı ve boşa giden filament
+- **Raporlar:** aylık harcanan filament, baskı sonuçları, malzeme ve renk dağılımı grafikleri; başarısız baskı oranı ve boşa giden filament. Rapor PDF ya da Excel dosyası olarak kaydedilebiliyor
 
 ## Kullanılan teknolojiler
 
@@ -57,4 +57,4 @@ FilamentDeposu.Tests/   Birim testleri
 
 ## Not
 
-DevExpress ücretli bir kütüphane olduğu için depoda DevExpress dosyası yok; projeyi derlemek için lisans ya da deneme sürümü gerekiyor.
+DevExpress ücretli bir kütüphane olduğu için depoda DevExpress dosyası yok; projeyi derlemek için lisans ya da deneme sürümü gerekiyor. Deneme sürümünde Excel'e aktarılan dosyaların sonuna DevExpress kendi uyarı sayfasını ("Evaluation Warning") ekliyor.

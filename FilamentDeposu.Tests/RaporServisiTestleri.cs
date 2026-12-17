@@ -173,6 +173,18 @@ namespace FilamentDeposu.Tests
         }
 
         [TestMethod]
+        public void DonemMetniAyAraliginiGosterir()
+        {
+            Assert.AreEqual("Son 12 ay (Oca 2026 – Ara 2026)", _raporlar.RaporOlustur(RaporDonemi.Son12Ay, Bugun).DonemMetni);
+            Assert.AreEqual("Tüm zamanlar (Ara 2026)", _raporlar.RaporOlustur(RaporDonemi.TumZamanlar, Bugun).DonemMetni,
+                "baskı yoksa yalnızca bu ay");
+
+            Baski(new DateTime(2026, 6, 3), PrintJob.Tamamlandi, (_kirmizi, 10));
+
+            Assert.AreEqual("Tüm zamanlar (Haz 2026 – Ara 2026)", _raporlar.RaporOlustur(RaporDonemi.TumZamanlar, Bugun).DonemMetni);
+        }
+
+        [TestMethod]
         public void SonucuBelliBaskiYoksaOranBostur()
         {
             Baski(Bugun, PrintJob.Basiliyor, (_kirmizi, 50));
