@@ -67,6 +67,7 @@ namespace FilamentDeposu
         public const string SimgeHesap = "\uE8EF";    // "Yetecek mi?" düğmesi (hesap makinesi)
         public const string SimgeDosya = "\uE8E5";    // dosya aç
         public const string SimgeDisAc = "\uE8A7";    // başka programda aç
+        public const string SimgeGrafik = "\uE9D2";   // raporlar (alan grafiği)
 
         private static readonly Dictionary<string, Bitmap> _simgeOnbellegi = new();
 
