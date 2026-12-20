@@ -40,5 +40,8 @@
     <Compile Update="Forms\YaziciSeridi.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Update="Forms\YedeklemeForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
   </ItemGroup>
 </Project>

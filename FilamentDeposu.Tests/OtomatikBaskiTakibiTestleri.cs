@@ -401,6 +401,43 @@ namespace FilamentDeposu.Tests
         }
 
         [TestMethod]
+        public async Task YedekGeriYuklenipKayitSilinirseBaskiYenidenKaydedilir()
+        {
+            OtomatikBaskiTakibi takip = YeniTakip();
+            await takip.IsleAsync(Durum("RUNNING", yuzde: 20));
+            int ilkKayit = TekKayit().Id;
+
+            // Baskıdan önce alınmış yedek geri yüklendi: veritabanında bu baskının kaydı yok, gramlar düşülmemiş.
+            _baskilar.BaskiSil(ilkKayit);
+            takip.Sifirla();
+            await takip.IsleAsync(Durum("RUNNING", yuzde: 30));
+
+            PrintJob kayit = TekKayit();
+            Assert.AreEqual(PrintJob.Basiliyor, kayit.Status);
+            Assert.AreNotEqual(ilkKayit, kayit.Id, "takip eski kayıt numarasını unutur, yeni kayıt açar");
+            Assert.AreEqual(724.99, MakaraGetir(_kirmizi.Id).RemainingWeight, 0.001, "gramlar bir kez düşülür");
+
+            await takip.IsleAsync(Durum("FINISH", yuzde: 100));
+            Assert.AreEqual(PrintJob.Tamamlandi, TekKayit().Status);
+        }
+
+        [TestMethod]
+        public async Task YedekGeriYuklenipKayitDuruyorsaTakipDevamEder()
+        {
+            OtomatikBaskiTakibi takip = YeniTakip();
+            await takip.IsleAsync(Durum("RUNNING", yuzde: 20));
+
+            takip.Sifirla();   // geri yüklenen yedekte bu baskının "Basılıyor" kaydı var
+            Assert.AreEqual(string.Empty, takip.KayitNotu);
+            await takip.IsleAsync(Durum("RUNNING", yuzde: 30));
+            await takip.IsleAsync(Durum("FINISH", yuzde: 100));
+
+            Assert.AreEqual(1, _indirilenAdresler.Count, "dosya yeniden indirilmez");
+            Assert.AreEqual(PrintJob.Tamamlandi, TekKayit().Status);
+            Assert.AreEqual(724.99, MakaraGetir(_kirmizi.Id).RemainingWeight, 0.001, "gram ikinci kez düşülmez");
+        }
+
+        [TestMethod]
         public async Task UygulamaKapaliykenBitenBaskiAcilistaKapatilir()
         {
             await YeniTakip().IsleAsync(Durum("RUNNING", yuzde: 20));

@@ -26,6 +26,15 @@ namespace FilamentDeposu.Services
         public void VeritabaniniHazirla()
         {
             using var db = new AppDbContext();
+            SemayiHazirla(db);
+        }
+
+        /// <summary>
+        /// Verilen veritabanında tabloları oluşturur, eski sürümden kalan eksik sütun ve tabloları ekler.
+        /// (Geri yüklenecek yedek de uygulamanın veritabanına yazılmadan önce bununla hazırlanır.)
+        /// </summary>
+        public static void SemayiHazirla(AppDbContext db)
+        {
             db.Database.EnsureCreated();
 
             List<string> sutunlar = Sutunlar(db, "Spools");

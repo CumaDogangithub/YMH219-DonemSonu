@@ -19,6 +19,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 - **Filament uyarısı:** baskı başlarken makaradaki filament yetmeyecekse ya da güvenlik payının altında kalıyorsa Windows bildirimi geliyor
 - **Sistem tepsisinde çalışma:** pencere kapatılınca uygulama kapanmıyor, tepside yazıcıyı izlemeye devam ediyor; istenirse Windows açılınca kendiliğinden başlıyor (Ayarlar)
 - **Raporlar:** aylık harcanan filament, baskı sonuçları, malzeme ve renk dağılımı grafikleri; başarısız baskı oranı ve boşa giden filament. Rapor PDF ya da Excel dosyası olarak kaydedilebiliyor
+- **Yedekleme:** veriler programın klasöründe değil `%LocalAppData%\FilamentDeposu` klasöründe duruyor; Ayarlar → Yedekleme'den veritabanının yedeği alınıp yedekten geri yüklenebiliyor
 
 ## Kullanılan teknolojiler
 
@@ -31,7 +32,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 ## Çalıştırma
 
 1. Visual Studio 2026 (.NET 10) ve DevExpress WinForms 26.1 kurulu olmalı (deneme sürümü de olur).
-2. `FilamentDeposu/FilamentDeposu.slnx` dosyasını açıp **F5** ile çalıştır. Veritabanı (`filament_takip.db`) ilk açılışta programın klasöründe oluşuyor.
+2. `FilamentDeposu/FilamentDeposu.slnx` dosyasını açıp **F5** ile çalıştır. Veritabanı (`filament_takip.db`) ilk açılışta `%LocalAppData%\FilamentDeposu` klasöründe oluşuyor; `bin` klasörü silinse de veriler kalıyor.
 3. Yazıcıyı bağlamak için ana ekrandaki yazıcı şeridine tıklayıp yazıcının IP adresini, seri numarasını ve erişim kodunu gir. Erişim kodu Windows'un şifrelemesiyle (DPAPI) saklanıyor.
 
 Yazıcının LAN Only modunda olması gerekmiyor; uygulama yazıcıya komut göndermiyor, sadece durumunu okuyor. Otomatik baskı kaydı için baskı sırasında uygulamanın açık olması (tepside çalışması yeterli) gerekiyor. Uygulamayı tamamen kapatmak için tepsideki simgeye sağ tıklayıp **Çıkış**'ı seç.
@@ -50,7 +51,7 @@ dotnet test FilamentDeposu.Tests
 FilamentDeposu/
 ├─ Data/       Veritabanı bağlantısı (EF Core)
 ├─ Models/     Makara, baskı, yazıcı ayarları…
-├─ Services/   Makara ve baskı işlemleri, .3mf okuma, yazıcı bağlantısı
+├─ Services/   Makara ve baskı işlemleri, .3mf okuma, yazıcı bağlantısı, raporlar, yedekleme
 └─ Forms/      Pencereler ve özel çizimli kontroller
 FilamentDeposu.Tests/   Birim testleri
 ```

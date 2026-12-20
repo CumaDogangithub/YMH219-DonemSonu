@@ -960,14 +960,37 @@ namespace FilamentDeposu
             _yazici.Durdur();
             if (seritYazici.Durum.Baglanti is BaglantiDurumu.Bagli or BaglantiDurumu.Baglaniyor)
                 seritYazici.Durum = seritYazici.Durum with { Baglanti = BaglantiDurumu.Koptu, Mesaj = "Ayarlar açıkken bağlantı duraklatıldı" };
+            bool geriYuklendi = false;
             try
             {
                 using var pencere = new AyarlarForm(new AyarService(), _yaziciAyarlari);
                 pencere.ShowDialog(this);
+                geriYuklendi = pencere.GeriYuklendi;
             }
             finally
             {
+                if (geriYuklendi)
+                    VerileriYenidenYukle();
                 YaziciyaBaglan();
+            }
+        }
+
+        /// <summary>
+        /// Yedek geri yüklendi: veritabanının içeriği değişti. Makaralar yeniden okunur; baskı takibi, uygulama
+        /// yeni açılmış gibi, baştan başlar (hafızasındaki kayıt numaraları artık geçerli değil).
+        /// </summary>
+        private void VerileriYenidenYukle()
+        {
+            _otomatikKayit.Sifirla();
+            seritYazici.KayitNotu = _otomatikKayit.KayitNotu;
+            seritYazici.KayitAyrintisi = _otomatikKayit.KayitAyrintisi;
+            try
+            {
+                MakaralariYukle();
+            }
+            catch (Exception ex)
+            {
+                HataGoster("Veriler yeniden okunamadı", ex);
             }
         }
 

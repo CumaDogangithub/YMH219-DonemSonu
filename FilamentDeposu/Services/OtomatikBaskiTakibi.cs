@@ -87,6 +87,19 @@ namespace FilamentDeposu.Services
         public string KayitAyrintisi { get; private set; } = string.Empty;
 
         /// <summary>
+        /// Veritabanı değişti (yedek geri yüklendi): hafızadaki takip durumu unutulur. Sonraki raporda kayıtlar,
+        /// uygulama yeni açılmış gibi, veritabanından yeniden bulunur.
+        /// </summary>
+        public void Sifirla()
+        {
+            _sonGorev = _sonBitis = _kayitsizGorev = string.Empty;
+            Birak();
+            _vazgecilenler.Clear();
+            _kullanilanBaglantilar.Clear();
+            KayitNotu = KayitAyrintisi = string.Empty;
+        }
+
+        /// <summary>
         /// Yazıcının yeni durumunu işler. Uygulamada her raporda arayüz iş parçacığından çağrılır;
         /// önceki çağrı (dosya indirme) sürerken gelen durum, o bitince işlenir.
         /// </summary>
