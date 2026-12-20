@@ -23,6 +23,28 @@ namespace FilamentDeposu.Forms
             btnTumunuUygula.ImageOptions.Image = Tema.Simge(Tema.SimgeOnay, Color.White, S(16));
             pnlSutunlar.Paint += (_, e) =>
                 AmsYuvaSatiri.SutunBasliklariniCiz(e.Graphics, pnlSutunlar.ClientRectangle, pnlSutunlar.DeviceDpi);
+
+            // "Kendiliğinden ekle" ayarı işaretlenir işaretlenmez kaydedilir (bkz. OtomatikMakaraEkleme).
+            var ayarlar = new AyarService();
+            try
+            {
+                chkOtomatikEkle.Checked = ayarlar.OtomatikMakaraEkle();
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                chkOtomatikEkle.Enabled = false;
+            }
+            chkOtomatikEkle.CheckedChanged += (_, _) =>
+            {
+                try
+                {
+                    ayarlar.OtomatikMakaraEkleKaydet(chkOtomatikEkle.Checked);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    Hata("Ayar kaydedilemedi", ex);
+                }
+            };
             Yenile();
         }
 
