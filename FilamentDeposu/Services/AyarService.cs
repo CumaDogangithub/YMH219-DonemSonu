@@ -9,6 +9,7 @@ namespace FilamentDeposu.Services
     {
         public const string GuvenlikPayiAnahtari = "GuvenlikPayiYuzde";
         public const string TepsiBilgisiAnahtari = "TepsiBilgisiGosterildi";
+        public const string OtomatikEklemeAnahtari = "OtomatikMakaraEkle";
         public const double VarsayilanGuvenlikPayi = 10;
         public const double EnFazlaGuvenlikPayi = 50;
 
@@ -36,6 +37,14 @@ namespace FilamentDeposu.Services
         public bool TepsiBilgisiGosterildi() => Oku(TepsiBilgisiAnahtari) == "1";
 
         public void TepsiBilgisiGosterildiOlarakIsaretle() => Yaz(TepsiBilgisiAnahtari, "1");
+
+        /// <summary>
+        /// Yazıcıya takılı olup uygulamada karşılığı olmayan filament makaralara kendiliğinden eklensin mi?
+        /// (Varsayılan: evet; "AMS'den oku" penceresinden kapatılabilir.)
+        /// </summary>
+        public bool OtomatikMakaraEkle() => Oku(OtomatikEklemeAnahtari) != "0";
+
+        public void OtomatikMakaraEkleKaydet(bool acik) => Yaz(OtomatikEklemeAnahtari, acik ? "1" : "0");
 
         /// <summary>Ayarın değeri; hiç kaydedilmemişse null. (Yapay zeka ayarları da bu tabloyu kullanır.)</summary>
         internal static string? Oku(string anahtar)
