@@ -20,6 +20,9 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 - **Sistem tepsisinde çalışma:** pencere kapatılınca uygulama kapanmıyor, tepside yazıcıyı izlemeye devam ediyor; istenirse Windows açılınca kendiliğinden başlıyor (Ayarlar)
 - **Raporlar:** aylık harcanan filament, baskı sonuçları, malzeme ve renk dağılımı grafikleri; başarısız baskı oranı ve boşa giden filament. Rapor PDF ya da Excel dosyası olarak kaydedilebiliyor
 - **Yedekleme:** veriler programın klasöründe değil `%LocalAppData%\FilamentDeposu` klasöründe duruyor; Ayarlar → Yedekleme'den veritabanının yedeği alınıp yedekten geri yüklenebiliyor
+- **Otomatik makara ekleme:** AMS'ye takılan filamentin uygulamada karşılığı yoksa makaralara kendiliğinden ekleniyor (AMS'den oku penceresinden kapatılabiliyor)
+- **Yapay zeka asistanı:** makaralar ve baskılar hakkında soru sorulabiliyor ("hangi makaram bitmek üzere?", "bu ay ne kadar filament harcadım?" gibi); yanıtı Google Gemini veriyor
+- **Yapay zeka yorumu ve makara önerisi:** Raporlar penceresinde dönemin sayıları birkaç cümleyle yorumlanıyor; "Yetecek mi?" penceresinde baskıdaki her filament için hangi makaranın kullanılacağı gerekçesiyle öneriliyor
 
 ## Kullanılan teknolojiler
 
@@ -27,6 +30,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 - DevExpress WinForms 26.1 (grafikler için DevExpress Charts)
 - SQLite + Entity Framework Core
 - MQTTnet (yazıcı bağlantısı), Newtonsoft.Json
+- Google Gemini API (yapay zeka özellikleri)
 - MSTest (birim testleri)
 
 ## Çalıştırma
@@ -34,8 +38,11 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 1. Visual Studio 2026 (.NET 10) ve DevExpress WinForms 26.1 kurulu olmalı (deneme sürümü de olur).
 2. `FilamentDeposu/FilamentDeposu.slnx` dosyasını açıp **F5** ile çalıştır. Veritabanı (`filament_takip.db`) ilk açılışta `%LocalAppData%\FilamentDeposu` klasöründe oluşuyor; `bin` klasörü silinse de veriler kalıyor.
 3. Yazıcıyı bağlamak için ana ekrandaki yazıcı şeridine tıklayıp yazıcının IP adresini, seri numarasını ve erişim kodunu gir. Erişim kodu Windows'un şifrelemesiyle (DPAPI) saklanıyor.
+4. Yapay zeka özellikleri için Google AI Studio'dan alınan Gemini API anahtarını Ayarlar → Yapay Zeka'dan gir. Anahtar depoda yok; erişim kodu gibi bilgisayarda şifreli saklanıyor. Anahtar girilmese de uygulamanın geri kalanı çalışıyor.
 
 Yazıcının LAN Only modunda olması gerekmiyor; uygulama yazıcıya komut göndermiyor, sadece durumunu okuyor. Otomatik baskı kaydı için baskı sırasında uygulamanın açık olması (tepside çalışması yeterli) gerekiyor. Uygulamayı tamamen kapatmak için tepsideki simgeye sağ tıklayıp **Çıkış**'ı seç.
+
+Yapay zekaya soruyla birlikte makara ve baskı bilgileri gönderiliyor; yazıcının IP adresi, seri numarası ve erişim kodu gönderilmiyor. Yapay zeka yanılabildiği için toplamları ve oranları uygulama kendisi hesaplayıp modele hazır veriyor.
 
 ## Testler
 
@@ -51,7 +58,7 @@ dotnet test FilamentDeposu.Tests
 FilamentDeposu/
 ├─ Data/       Veritabanı bağlantısı (EF Core)
 ├─ Models/     Makara, baskı, yazıcı ayarları…
-├─ Services/   Makara ve baskı işlemleri, .3mf okuma, yazıcı bağlantısı, raporlar, yedekleme
+├─ Services/   Makara ve baskı işlemleri, .3mf okuma, yazıcı bağlantısı, raporlar, yedekleme, yapay zeka
 └─ Forms/      Pencereler ve özel çizimli kontroller
 FilamentDeposu.Tests/   Birim testleri
 ```
