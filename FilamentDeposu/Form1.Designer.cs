@@ -33,6 +33,7 @@
             btnYeniMakara = new DevExpress.XtraEditors.SimpleButton();
             btnGecmis = new DevExpress.XtraEditors.SimpleButton();
             btnRaporlar = new DevExpress.XtraEditors.SimpleButton();
+            btnAsistan = new DevExpress.XtraEditors.SimpleButton();
             btnDisaAktar = new DevExpress.XtraEditors.SimpleButton();
             btnYenile = new DevExpress.XtraEditors.SimpleButton();
             btnYetecekMi = new DevExpress.XtraEditors.SimpleButton();
@@ -117,6 +118,7 @@
             flpAksiyonlar.Controls.Add(btnYeniMakara);
             flpAksiyonlar.Controls.Add(btnYetecekMi);
             flpAksiyonlar.Controls.Add(btnGecmis);
+            flpAksiyonlar.Controls.Add(btnAsistan);
             flpAksiyonlar.Controls.Add(btnRaporlar);
             flpAksiyonlar.Controls.Add(btnDisaAktar);
             flpAksiyonlar.Controls.Add(btnYenile);
@@ -165,6 +167,17 @@
             btnRaporlar.Text = "Raporlar";
             btnRaporlar.ToolTip = "Aylık harcanan filament, malzeme ve renk dağılımı, başarısız baskı oranı";
             btnRaporlar.Click += btnRaporlar_Click;
+            // 
+            // btnAsistan
+            // 
+            btnAsistan.Location = new Point(428, 14);
+            btnAsistan.Margin = new Padding(8, 14, 0, 0);
+            btnAsistan.Name = "btnAsistan";
+            btnAsistan.Size = new Size(110, 36);
+            btnAsistan.TabIndex = 7;
+            btnAsistan.Text = "Asistan";
+            btnAsistan.ToolTip = "Makaraların ve baskıların hakkında yapay zekaya soru sor";
+            btnAsistan.Click += btnAsistan_Click;
             // 
             // btnDisaAktar
             // 
@@ -676,7 +689,7 @@
             Controls.Add(pnlYaziciYeri);
             Controls.Add(tlpOzet);
             Controls.Add(pnlBaslik);
-            MinimumSize = new Size(1160, 700);
+            MinimumSize = new Size(1280, 700);
             Name = "Form1";
             Padding = new Padding(16);
             StartPosition = FormStartPosition.CenterScreen;
@@ -715,6 +728,7 @@
         private DevExpress.XtraEditors.SimpleButton btnYeniMakara;
         private DevExpress.XtraEditors.SimpleButton btnGecmis;
         private DevExpress.XtraEditors.SimpleButton btnRaporlar;
+        private DevExpress.XtraEditors.SimpleButton btnAsistan;
         private DevExpress.XtraEditors.SimpleButton btnDisaAktar;
         private DevExpress.XtraEditors.SimpleButton btnYenile;
         private DevExpress.XtraEditors.SimpleButton btnYetecekMi;

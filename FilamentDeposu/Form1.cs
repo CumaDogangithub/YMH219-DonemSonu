@@ -117,6 +117,7 @@ namespace FilamentDeposu
             DugmeSimgesi(btnDisaAktar, Tema.SimgeIndir, Tema.GriYazi);
             DugmeSimgesi(btnGecmis, Tema.SimgeGecmis, Tema.GriYazi);
             DugmeSimgesi(btnRaporlar, Tema.SimgeGrafik, Tema.GriYazi);
+            DugmeSimgesi(btnAsistan, Tema.SimgeAsistan, Tema.VurguKoyu);
             DugmeSimgesi(btnYetecekMi, Tema.SimgeHesap, Tema.VurguKoyu);
             DugmeSimgesi(btnAyarlar, Tema.SimgeAyarlar, Tema.GriYazi);
             DugmeSimgesi(btnDuzenle, Tema.SimgeDuzenle, Tema.KoyuYazi);
@@ -932,6 +933,14 @@ namespace FilamentDeposu
             // Geçmişten baskı silindiyse gramlar makaralara geri eklendi; listeyi yenile.
             if (pencere.DegisiklikVar)
                 MakaralariYukle(SeciliMakara()?.Id);
+        }
+
+        /// <summary>Asistan: makaralar ve baskılar hakkında yapay zekaya soru sorulur.</summary>
+        private void btnAsistan_Click(object? sender, EventArgs e)
+        {
+            using var pencere = new AsistanForm(_makaraServisi, _baskiServisi, new RaporService(),
+                () => new YapayZekaAyarService().SaglayiciOlustur());
+            pencere.ShowDialog(this);
         }
 
         /// <summary>Raporlar: aylık harcanan filament, baskı sonuçları, malzeme ve renk dağılımı.</summary>
