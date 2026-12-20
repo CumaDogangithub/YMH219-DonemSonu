@@ -44,6 +44,7 @@ namespace FilamentDeposu.Forms
         public RaporlarForm(RaporService servis)
         {
             InitializeComponent();
+            IconOptions.Image = Tema.Logo(32);
             _servis = servis;
 
             OzetKarti[] kartlar = { _kartHarcanan, _kartBaskilar, _kartBasarisiz, _kartBosa };
