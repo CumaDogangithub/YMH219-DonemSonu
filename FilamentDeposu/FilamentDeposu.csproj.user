@@ -37,6 +37,9 @@
     <Compile Update="Forms\RenkKutusu.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Update="Forms\YapayZekaAyarForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Update="Forms\YaziciSeridi.cs">
       <SubType>Component</SubType>
     </Compile>

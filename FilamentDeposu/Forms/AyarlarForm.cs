@@ -50,6 +50,7 @@ namespace FilamentDeposu.Forms
             int fark = pnlYazici.Bottom - pnlUygulama.Bottom;
             pnlYazici.Visible = false;
             btnYedekleme.Visible = false;
+            btnYapayZeka.Visible = false;
             btnVazgec.Top -= fark;
             btnKaydet.Top -= fark;
             ClientSize = new Size(ClientSize.Width, ClientSize.Height - fark);
@@ -155,6 +156,17 @@ namespace FilamentDeposu.Forms
             GeriYuklendi = true;
             DialogResult = DialogResult.Cancel;
             Close();
+        }
+
+        // ---------------------------------------------------------------
+        // Yapay zeka
+        // ---------------------------------------------------------------
+
+        /// <summary>Gemini API anahtarı ve model; kendi penceresinde kaydedilir (bu penceredeki "Kaydet"i beklemez).</summary>
+        private void btnYapayZeka_Click(object? sender, EventArgs e)
+        {
+            using var pencere = new YapayZekaAyarForm(new YapayZekaAyarService());
+            pencere.ShowDialog(this);
         }
 
         // ---------------------------------------------------------------
