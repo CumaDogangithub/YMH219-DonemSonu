@@ -196,6 +196,8 @@ namespace FilamentDeposu.Forms
             if (grafik.Diagram is XYDiagram diyagram)
             {
                 diyagram.DefaultPane.BorderVisible = false;
+                // Eksenler açıkça görünür: yoksa DevExpress grafik küçülünce (PDF'teki kutu gibi) ay adlarını gizliyor
+                diyagram.AxisX.Visibility = DefaultBoolean.True;
                 diyagram.AxisX.Color = Tema.Kenar;
                 diyagram.AxisX.Tickmarks.Visible = false;
                 diyagram.AxisX.Tickmarks.MinorVisible = false;
@@ -268,7 +270,7 @@ namespace FilamentDeposu.Forms
                 Cursor = Cursors.WaitCursor;
                 grafikler = BaskiIcinGrafikler(rapor);
                 RaporPdf.Kaydet(dosya, rapor.DonemMetni, new[] { _kartHarcanan, _kartBaskilar, _kartBasarisiz, _kartBosa },
-                                lblNot.Text, grafikler);
+                                lblNot.Text, grafikler, DeviceDpi / 96f);
             }
             catch (Exception ex)
             {
@@ -303,9 +305,9 @@ namespace FilamentDeposu.Forms
 
         /// <summary>
         /// PDF'e basılacak grafikler: penceredekiler pencerenin boyutuna göre değiştiği için aynı verilerle
-        /// sabit boyutlu yenileri oluşturulur; böylece kağıtta hep aynı görünürler. Kullanan Dispose etmeli.
-        /// Grafik kağıda kendi boyutunda basılır (1 piksel = 1/96 inç); A4'te kenar boşlukları dışında
-        /// yaklaşık 679 piksel genişlik kalır.
+        /// yenileri oluşturulur; boyutlarını <see cref="RaporPdf"/> sayfadaki kutularına göre verir.
+        /// Kağıttaki kutular penceredekilerden küçük olduğu için yazılar sığacak şekilde ayarlanır.
+        /// Kullanan Dispose etmeli.
         /// </summary>
         private List<(string Baslik, ChartControl Grafik)> BaskiIcinGrafikler(BaskiRaporu rapor)
         {
@@ -313,9 +315,23 @@ namespace FilamentDeposu.Forms
             aylik.CustomDrawSeriesPoint += SifirEtiketiniGizle;
             GrafikleriDoldur(rapor, aylik, sonuclar, malzemeler, renkler);
 
-            aylik.Size = new Size(676, 270);
+            // Sütunların üstündeki sayılar yan yana sığsın: "144,5 g" yerine "144,5" (birim dikey eksende yazıyor)
+            if (aylik.Series.Count > 0)
+                aylik.Series[0].Label.TextPattern = "{V:0.#}";
+
+            // Ay adları tek sırada kalsın: sığdıkları halde DevExpress kutu dar diye iki sıraya bölüyor ya da eğiyor
+            if (aylik.Diagram is XYDiagram diyagram)
+            {
+                diyagram.AxisX.Label.ResolveOverlappingOptions.AllowStagger = false;
+                diyagram.AxisX.Label.ResolveOverlappingOptions.AllowRotate = false;
+            }
+
             foreach (ChartControl halka in new[] { sonuclar, malzemeler, renkler })
-                halka.Size = new Size(676, 280);
+                halka.Legend.Font = Tema.Kucuk;
+
+            // "Baskı sonuçları" kutusu dar: açıklama grafiğin sağına değil altına
+            sonuclar.Legend.AlignmentHorizontal = LegendAlignmentHorizontal.Center;
+            sonuclar.Legend.AlignmentVertical = LegendAlignmentVertical.BottomOutside;
 
             return new()
             {
