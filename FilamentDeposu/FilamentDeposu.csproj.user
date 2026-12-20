@@ -43,6 +43,9 @@
     <Compile Update="Forms\YapayZekaAyarForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Update="Forms\YapayZekaYanitForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Update="Forms\YaziciSeridi.cs">
       <SubType>Component</SubType>
     </Compile>

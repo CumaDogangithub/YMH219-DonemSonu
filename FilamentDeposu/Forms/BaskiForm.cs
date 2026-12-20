@@ -40,6 +40,7 @@ namespace FilamentDeposu.Forms
             btnSatirEkle.ImageOptions.Image = Tema.Simge(Tema.SimgeEkle, Tema.GriYazi, S(14));
             btnSatirSil.ImageOptions.Image = Tema.Simge(Tema.SimgeSil, Tema.GriYazi, S(14));
             btnKaydet.ImageOptions.Image = Tema.Simge(Tema.SimgeOnay, Color.White, S(16));
+            btnOneri.ImageOptions.Image = Tema.Simge(Tema.SimgeAsistan, Tema.VurguKoyu, S(16));
             gridViewFilamentler.Appearance.FocusedRow.BackColor = Tema.SatirSecili;
             gridViewFilamentler.Appearance.FocusedRow.Options.UseBackColor = true;
             gridViewFilamentler.Appearance.HideSelectionRow.BackColor = Tema.SatirSecili;
@@ -352,6 +353,29 @@ namespace FilamentDeposu.Forms
             if (tamamlandi)
                 spnOran.Value = 100;
             KaydetDurumunuGuncelle();
+        }
+
+        /// <summary>
+        /// Yapay zekadan makara önerisi: listedeki filamentler (tür, renk, gram), seçili makaralar, güvenlik payı
+        /// ve tüm makaralar gönderilir; öneri ayrı pencerede gösterilir. Seçimi değiştirmez, kullanıcı karar verir.
+        /// </summary>
+        private void btnOneri_Click(object? sender, EventArgs e)
+        {
+            gridViewFilamentler.CloseEditor();
+            List<OneriFilamenti> filamentler = _satirlar
+                .Where(s => s.Gram > 0)
+                .Select((s, i) => new OneriFilamenti(s.FilamentNo > 0 ? s.FilamentNo : i + 1, s.Tur, s.RenkKodu, s.Gram, s.MakaraId))
+                .ToList();
+            if (filamentler.Count == 0)
+            {
+                XtraMessageBox.Show(this, "Öneri için önce bir baskı dosyası seç ya da gramını yazdığın bir filament satırı ekle.",
+                    "Makara önerisi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            var gorev = new MakaraOnerisiGorevi(txtModel.Text, filamentler, _makaralar.Values, _pay);
+            using var pencere = new YapayZekaYanitForm(gorev, () => new YapayZekaAyarService().SaglayiciOlustur());
+            pencere.ShowDialog(this);
         }
 
         private void spnOran_EditValueChanged(object? sender, EventArgs e) => KaydetDurumunuGuncelle();
