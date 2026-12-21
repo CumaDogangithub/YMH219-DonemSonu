@@ -41,6 +41,10 @@ namespace FilamentDeposu
         private readonly YaziciAyarService _yaziciAyarlari = new();
         private readonly YaziciBaglantisi _yazici = new();
         private readonly OtomatikBaskiTakibi _otomatikKayit;
+        private readonly OtomatikMakaraEkleme _otomatikEkleme;
+        // Eklenmeyi bekleyen filament varken aralıklarla yeniden bakılır (yazıcı o sırada rapor göndermeyebilir).
+        private readonly System.Windows.Forms.Timer _eklemeSaati = new() { Interval = 3000 };
+        private bool _otomatikEklemeAcik = true;
         private readonly AlertControl _bildirim = new() { AutoFormDelay = 10000, AutoHeight = true };
         private Image? _bildirimLogosu;
         // Sistem tepsisi: pencere kapatılınca uygulama burada çalışmaya devam eder; Windows bildirimleri de buradan çıkar.
@@ -66,6 +70,8 @@ namespace FilamentDeposu
             _tepsideBasla = tepsideBasla;
             _otomatikKayit = new OtomatikBaskiTakibi(_baskiServisi, _makaraServisi, BaskiArsivi.IndirAsync);
             _otomatikKayit.Bildirim += (_, bildirim) => BaskiBildirimiGoster(bildirim);
+            _otomatikEkleme = new OtomatikMakaraEkleme(_makaraServisi);
+            _eklemeSaati.Tick += (_, _) => EksikMakaralariEkle();
             OzelKontrolleriEkle();
             GorunumuAyarla();
             TepsiSimgesiniHazirla();
@@ -98,6 +104,7 @@ namespace FilamentDeposu
                 _yaziciDurumu = durum;
                 seritYazici.Durum = durum;
                 AmsFarklariniGoster();
+                EksikMakaralariEkle();   // baskı takibinden önce: yeni takılan makara baskıyla eşleşebilsin
                 BaskiyiTakipEt(durum);
             };
 
@@ -167,6 +174,7 @@ namespace FilamentDeposu
             {
                 _makaraServisi.VeritabaniniHazirla();
                 MakaralariYukle();
+                OtomatikEklemeAyariniOku();
             }
             catch (Exception ex)
             {
@@ -178,6 +186,7 @@ namespace FilamentDeposu
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
+            _eklemeSaati.Dispose();
             _yazici.Dispose();
             _bildirim.Dispose();
             _tepsiSimgesi.Dispose();   // simge tepsiden kalkar
@@ -355,6 +364,49 @@ namespace FilamentDeposu
         }
 
         /// <summary>
+        /// Yazıcıya takılı olup uygulamada karşılığı olmayan filamenti makaralara ekler (bkz.
+        /// <see cref="OtomatikMakaraEkleme"/>). Yazıcıdan her rapor geldiğinde ve bekleyen aday varken
+        /// zamanlayıcıyla çalışır; ayar "AMS'den oku" penceresinden kapatılabilir.
+        /// </summary>
+        private void EksikMakaralariEkle()
+        {
+            if (IsDisposed)
+                return;
+            if (!_otomatikEklemeAcik)
+            {
+                _eklemeSaati.Stop();
+                return;
+            }
+
+            List<Spool> eklenenler;
+            try
+            {
+                eklenenler = _otomatikEkleme.Isle(_yaziciDurumu, _tumMakaralar);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // Veritabanı hatası: aynı hata her raporda yinelenmesin diye bu oturumda bir daha denenmez.
+                _otomatikEklemeAcik = false;
+                _eklemeSaati.Stop();
+                Debug.WriteLine("Otomatik makara ekleme: " + ex);
+                return;
+            }
+
+            _eklemeSaati.Enabled = _otomatikEkleme.BekleyenVar;
+            if (eklenenler.Count == 0)
+                return;
+
+            MakaralariYukle(SeciliMakara()?.Id);
+            string liste = string.Join("; ", eklenenler.Select(m =>
+                $"{YaziciKonumu.KisaAd(m.Slot)}: {AmsKarsilastirma.MakaraAdi(m)}, {m.RemainingWeight:0.#} g"));
+            BaskiBildirimiGoster(new BaskiBildirimi
+            {
+                Baslik = eklenenler.Count == 1 ? "Yazıcıdaki filament makaralara eklendi" : "Yazıcıdaki filamentler makaralara eklendi",
+                Metin = liste + ". Marka ya da gram farklıysa makarayı düzenle."
+            });
+        }
+
+        /// <summary>
         /// Otomatik baskı kaydı (5.7–5.8): yazıcının her raporunda baskının başlayıp bittiğine bakılır;
         /// başlayınca "Basılıyor" kaydı açılır, bitince gramlar makaralardan düşülür.
         /// </summary>
@@ -424,6 +476,8 @@ namespace FilamentDeposu
             pencere.ShowDialog(this);
             if (pencere.DegisiklikYapildi)
                 MakaralariYukle(SeciliMakara()?.Id);
+            OtomatikEklemeAyariniOku();   // pencerede "kendiliğinden ekle" kutusu değişmiş olabilir
+            EksikMakaralariEkle();
         }
 
         // ===============================================================
@@ -935,6 +989,18 @@ namespace FilamentDeposu
                 MakaralariYukle(SeciliMakara()?.Id);
         }
 
+        private void OtomatikEklemeAyariniOku()
+        {
+            try
+            {
+                _otomatikEklemeAcik = new AyarService().OtomatikMakaraEkle();
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Debug.WriteLine("Otomatik ekleme ayarı okunamadı: " + ex);
+            }
+        }
+
         /// <summary>Asistan: makaralar ve baskılar hakkında yapay zekaya soru sorulur.</summary>
         private void btnAsistan_Click(object? sender, EventArgs e)
         {
@@ -991,6 +1057,8 @@ namespace FilamentDeposu
         private void VerileriYenidenYukle()
         {
             _otomatikKayit.Sifirla();
+            _otomatikEkleme.Sifirla();
+            OtomatikEklemeAyariniOku();
             seritYazici.KayitNotu = _otomatikKayit.KayitNotu;
             seritYazici.KayitAyrintisi = _otomatikKayit.KayitAyrintisi;
             try

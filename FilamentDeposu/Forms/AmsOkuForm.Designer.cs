@@ -35,6 +35,8 @@
             lblOzet = new DevExpress.XtraEditors.LabelControl();
             btnTumunuUygula = new DevExpress.XtraEditors.SimpleButton();
             btnKapat = new DevExpress.XtraEditors.SimpleButton();
+            chkOtomatikEkle = new DevExpress.XtraEditors.CheckEdit();
+            ((System.ComponentModel.ISupportInitialize)chkOtomatikEkle.Properties).BeginInit();
             SuspendLayout();
             //
             // lblBaslik
@@ -101,6 +103,15 @@
             btnTumunuUygula.Text = "Önerileri uygula";
             btnTumunuUygula.Click += btnTumunuUygula_Click;
             //
+            // chkOtomatikEkle
+            //
+            chkOtomatikEkle.Location = new System.Drawing.Point(22, 522);
+            chkOtomatikEkle.Name = "chkOtomatikEkle";
+            chkOtomatikEkle.Properties.Caption = "Yazıcıya takılan, uygulamada karşılığı olmayan filamenti makaralara kendiliğinden ekle";
+            chkOtomatikEkle.Size = new System.Drawing.Size(560, 20);
+            chkOtomatikEkle.TabIndex = 7;
+            chkOtomatikEkle.ToolTip = "AMS yuvasında filament varken uygulamada o yuvada makara ve uygun bir aday yoksa, tür ve renk yazıcıdan alınıp 1000 g'lık makara eklenir";
+            //
             // btnKapat
             //
             btnKapat.DialogResult = System.Windows.Forms.DialogResult.Cancel;
@@ -115,7 +126,7 @@
             AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             CancelButton = btnKapat;
-            ClientSize = new System.Drawing.Size(860, 526);
+            ClientSize = new System.Drawing.Size(860, 558);
             Controls.Add(lblBaslik);
             Controls.Add(lblAciklama);
             Controls.Add(pnlSutunlar);
@@ -123,6 +134,7 @@
             Controls.Add(lblOzet);
             Controls.Add(btnTumunuUygula);
             Controls.Add(btnKapat);
+            Controls.Add(chkOtomatikEkle);
             FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -130,6 +142,7 @@
             ShowInTaskbar = false;
             StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             Text = "AMS'den oku";
+            ((System.ComponentModel.ISupportInitialize)chkOtomatikEkle.Properties).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -143,5 +156,6 @@
         private DevExpress.XtraEditors.LabelControl lblOzet;
         private DevExpress.XtraEditors.SimpleButton btnTumunuUygula;
         private DevExpress.XtraEditors.SimpleButton btnKapat;
+        private DevExpress.XtraEditors.CheckEdit chkOtomatikEkle;
     }
 }
