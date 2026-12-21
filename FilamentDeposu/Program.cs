@@ -1,5 +1,6 @@
 ﻿using DevExpress.LookAndFeel;
 using DevExpress.XtraEditors;
+using FilamentDeposu.Data;
 using FilamentDeposu.Models;
 using FilamentDeposu.Services;
 
@@ -37,6 +38,17 @@ namespace FilamentDeposu
 
             // Mesaj kutusu düğmeleri ve arama çubuğu Türkçe olsun (Yes/No → Evet/Hayır)
             TurkceYerellestirme.Uygula();
+
+            // Veriler %LocalAppData%\FilamentDeposu klasöründe durur. Eski sürümden kalan veriler (programın
+            // klasöründeki veritabanı ve baskı dosyaları) ilk açılışta oraya kopyalanır.
+            VeriKlasoruSonucu veriler = VeriKlasoru.Hazirla(AppContext.BaseDirectory);
+            if (veriler.Hata != null)
+            {
+                XtraMessageBox.Show(
+                    "Veri klasörü hazırlanamadı; programın klasöründeki veritabanıyla devam ediliyor.\n\n" +
+                    $"Klasör: {AppDbContext.VarsayilanKlasor}\nHata: {veriler.Hata}",
+                    "Filament Deposu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
 
             var anaPencere = new Form1(tepside);
             tekKopya.HaberGelince(anaPencere.BaskaKopyaAcilmakIstendi);

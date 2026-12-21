@@ -117,6 +117,7 @@ namespace FilamentDeposu
             DugmeSimgesi(btnDisaAktar, Tema.SimgeIndir, Tema.GriYazi);
             DugmeSimgesi(btnGecmis, Tema.SimgeGecmis, Tema.GriYazi);
             DugmeSimgesi(btnRaporlar, Tema.SimgeGrafik, Tema.GriYazi);
+            DugmeSimgesi(btnAsistan, Tema.SimgeAsistan, Tema.VurguKoyu);
             DugmeSimgesi(btnYetecekMi, Tema.SimgeHesap, Tema.VurguKoyu);
             DugmeSimgesi(btnAyarlar, Tema.SimgeAyarlar, Tema.GriYazi);
             DugmeSimgesi(btnDuzenle, Tema.SimgeDuzenle, Tema.KoyuYazi);
@@ -934,6 +935,14 @@ namespace FilamentDeposu
                 MakaralariYukle(SeciliMakara()?.Id);
         }
 
+        /// <summary>Asistan: makaralar ve baskılar hakkında yapay zekaya soru sorulur.</summary>
+        private void btnAsistan_Click(object? sender, EventArgs e)
+        {
+            using var pencere = new AsistanForm(_makaraServisi, _baskiServisi, new RaporService(),
+                () => new YapayZekaAyarService().SaglayiciOlustur());
+            pencere.ShowDialog(this);
+        }
+
         /// <summary>Raporlar: aylık harcanan filament, baskı sonuçları, malzeme ve renk dağılımı.</summary>
         private void btnRaporlar_Click(object sender, EventArgs e)
         {
@@ -960,14 +969,37 @@ namespace FilamentDeposu
             _yazici.Durdur();
             if (seritYazici.Durum.Baglanti is BaglantiDurumu.Bagli or BaglantiDurumu.Baglaniyor)
                 seritYazici.Durum = seritYazici.Durum with { Baglanti = BaglantiDurumu.Koptu, Mesaj = "Ayarlar açıkken bağlantı duraklatıldı" };
+            bool geriYuklendi = false;
             try
             {
                 using var pencere = new AyarlarForm(new AyarService(), _yaziciAyarlari);
                 pencere.ShowDialog(this);
+                geriYuklendi = pencere.GeriYuklendi;
             }
             finally
             {
+                if (geriYuklendi)
+                    VerileriYenidenYukle();
                 YaziciyaBaglan();
+            }
+        }
+
+        /// <summary>
+        /// Yedek geri yüklendi: veritabanının içeriği değişti. Makaralar yeniden okunur; baskı takibi, uygulama
+        /// yeni açılmış gibi, baştan başlar (hafızasındaki kayıt numaraları artık geçerli değil).
+        /// </summary>
+        private void VerileriYenidenYukle()
+        {
+            _otomatikKayit.Sifirla();
+            seritYazici.KayitNotu = _otomatikKayit.KayitNotu;
+            seritYazici.KayitAyrintisi = _otomatikKayit.KayitAyrintisi;
+            try
+            {
+                MakaralariYukle();
+            }
+            catch (Exception ex)
+            {
+                HataGoster("Veriler yeniden okunamadı", ex);
             }
         }
 

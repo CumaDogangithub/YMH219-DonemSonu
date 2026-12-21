@@ -50,6 +50,8 @@
             btnTestEt = new DevExpress.XtraEditors.SimpleButton();
             lblYaziciSonuc = new DevExpress.XtraEditors.LabelControl();
             lblYaziciAciklama = new DevExpress.XtraEditors.LabelControl();
+            btnYedekleme = new DevExpress.XtraEditors.SimpleButton();
+            btnYapayZeka = new DevExpress.XtraEditors.SimpleButton();
             btnVazgec = new DevExpress.XtraEditors.SimpleButton();
             btnKaydet = new DevExpress.XtraEditors.SimpleButton();
             ((System.ComponentModel.ISupportInitialize)pnlKart).BeginInit();
@@ -302,6 +304,26 @@
             lblYaziciAciklama.TabIndex = 9;
             lblYaziciAciklama.Text = "Üçü de yazıcının ekranındaki ağ ayarlarında yazar. Erişim kodu bu bilgisayarda şifreli saklanır. Uygulama yazıcıyı yalnızca izler, ona komut göndermez.";
             //
+            // btnYedekleme
+            //
+            btnYedekleme.Location = new System.Drawing.Point(20, 596);
+            btnYedekleme.Name = "btnYedekleme";
+            btnYedekleme.Size = new System.Drawing.Size(130, 36);
+            btnYedekleme.TabIndex = 7;
+            btnYedekleme.Text = "Yedekleme…";
+            btnYedekleme.ToolTip = "Verilerin durduğu klasör, yedek alma ve yedekten geri yükleme";
+            btnYedekleme.Click += btnYedekleme_Click;
+            //
+            // btnYapayZeka
+            //
+            btnYapayZeka.Location = new System.Drawing.Point(156, 596);
+            btnYapayZeka.Name = "btnYapayZeka";
+            btnYapayZeka.Size = new System.Drawing.Size(104, 36);
+            btnYapayZeka.TabIndex = 8;
+            btnYapayZeka.Text = "Yapay Zeka…";
+            btnYapayZeka.ToolTip = "Gemini API anahtarı ve model (asistan, rapor yorumu, makara önerisi)";
+            btnYapayZeka.Click += btnYapayZeka_Click;
+            //
             // btnVazgec
             //
             btnVazgec.DialogResult = System.Windows.Forms.DialogResult.Cancel;
@@ -338,6 +360,8 @@
             Controls.Add(pnlKart);
             Controls.Add(pnlUygulama);
             Controls.Add(pnlYazici);
+            Controls.Add(btnYedekleme);
+            Controls.Add(btnYapayZeka);
             Controls.Add(btnVazgec);
             Controls.Add(btnKaydet);
             FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
@@ -389,6 +413,8 @@
         private DevExpress.XtraEditors.SimpleButton btnTestEt;
         private DevExpress.XtraEditors.LabelControl lblYaziciSonuc;
         private DevExpress.XtraEditors.LabelControl lblYaziciAciklama;
+        private DevExpress.XtraEditors.SimpleButton btnYedekleme;
+        private DevExpress.XtraEditors.SimpleButton btnYapayZeka;
         private DevExpress.XtraEditors.SimpleButton btnVazgec;
         private DevExpress.XtraEditors.SimpleButton btnKaydet;
     }

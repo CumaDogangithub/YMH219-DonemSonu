@@ -47,6 +47,7 @@
             lblRenkler = new DevExpress.XtraEditors.LabelControl();
             pnlAlt = new DevExpress.XtraEditors.PanelControl();
             lblNot = new DevExpress.XtraEditors.LabelControl();
+            btnYorumla = new DevExpress.XtraEditors.SimpleButton();
             btnKapat = new DevExpress.XtraEditors.SimpleButton();
             ((System.ComponentModel.ISupportInitialize)pnlUst).BeginInit();
             pnlUst.SuspendLayout();
@@ -303,6 +304,7 @@
             //
             pnlAlt.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
             pnlAlt.Controls.Add(lblNot);
+            pnlAlt.Controls.Add(btnYorumla);
             pnlAlt.Controls.Add(btnKapat);
             pnlAlt.Dock = System.Windows.Forms.DockStyle.Bottom;
             pnlAlt.Location = new System.Drawing.Point(16, 704);
@@ -319,6 +321,17 @@
             lblNot.Name = "lblNot";
             lblNot.TabIndex = 0;
             lblNot.Text = "Harcanan gram, baskıda kullanılan filamenttir; yarıda kalan baskıda yalnızca kullanılan kadarı sayılır.";
+            //
+            // btnYorumla
+            //
+            btnYorumla.Anchor = System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right;
+            btnYorumla.Location = new System.Drawing.Point(778, 14);
+            btnYorumla.Name = "btnYorumla";
+            btnYorumla.Size = new System.Drawing.Size(178, 36);
+            btnYorumla.TabIndex = 2;
+            btnYorumla.Text = "Yapay zeka yorumu";
+            btnYorumla.ToolTip = "Bu dönemin raporunu yapay zeka birkaç cümleyle yorumlar ve öneri verir";
+            btnYorumla.Click += btnYorumla_Click;
             //
             // btnKapat
             //
@@ -388,6 +401,7 @@
         private DevExpress.XtraEditors.LabelControl lblRenkler;
         private DevExpress.XtraEditors.PanelControl pnlAlt;
         private DevExpress.XtraEditors.LabelControl lblNot;
+        private DevExpress.XtraEditors.SimpleButton btnYorumla;
         private DevExpress.XtraEditors.SimpleButton btnKapat;
     }
 }

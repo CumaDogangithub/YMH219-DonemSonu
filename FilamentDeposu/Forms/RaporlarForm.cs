@@ -44,6 +44,7 @@ namespace FilamentDeposu.Forms
         public RaporlarForm(RaporService servis)
         {
             InitializeComponent();
+            IconOptions.Image = Tema.Logo(32);
             _servis = servis;
 
             OzetKarti[] kartlar = { _kartHarcanan, _kartBaskilar, _kartBasarisiz, _kartBosa };
@@ -63,6 +64,7 @@ namespace FilamentDeposu.Forms
 
             btnPdf.ImageOptions.Image = Tema.Simge(Tema.SimgeIndir, Tema.GriYazi, S(16));
             btnExcel.ImageOptions.Image = Tema.Simge(Tema.SimgeIndir, Tema.GriYazi, S(16));
+            btnYorumla.ImageOptions.Image = Tema.Simge(Tema.SimgeAsistan, Tema.VurguKoyu, S(16));
 
             cmbDonem.Properties.Items.AddRange(new object[] { "Son 12 ay", "Tüm zamanlar" });
             cmbDonem.SelectedIndex = 0;
@@ -257,6 +259,16 @@ namespace FilamentDeposu.Forms
             grafik.Legend.BackColor = Color.Transparent;
             grafik.Legend.Font = Tema.Normal;
             grafik.Legend.TextColor = Tema.KoyuYazi;
+        }
+
+        /// <summary>Ekrandaki dönemin raporunu yapay zekaya yorumlatır (sayılar <see cref="VeriOzeti.Rapor"/> ile gönderilir).</summary>
+        private void btnYorumla_Click(object? sender, EventArgs e)
+        {
+            if (_rapor == null)
+                return;
+            using var pencere = new YapayZekaYanitForm(new RaporYorumuGorevi(_rapor),
+                () => new YapayZekaAyarService().SaglayiciOlustur());
+            pencere.ShowDialog(this);
         }
 
         private void btnPdf_Click(object sender, EventArgs e)

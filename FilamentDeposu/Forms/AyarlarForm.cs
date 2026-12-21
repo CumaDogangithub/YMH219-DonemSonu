@@ -6,8 +6,8 @@ namespace FilamentDeposu.Forms
 {
     /// <summary>
     /// Uygulama ayarları: "Yetecek mi?" güvenlik payı, Windows açılınca başlatma ve yazıcı bağlantısı
-    /// (IP, seri numarası, erişim kodu). Yazıcı servisi verilmezse ("Yetecek mi?" penceresinden açılınca)
-    /// yazıcı bölümü gizlenir.
+    /// (IP, seri numarası, erişim kodu); yedekleme penceresi de buradan açılır. Yazıcı servisi verilmezse
+    /// ("Yetecek mi?" penceresinden açılınca) yazıcı bölümü ve yedekleme düğmesi gizlenir.
     /// </summary>
     public partial class AyarlarForm : XtraForm
     {
@@ -16,6 +16,9 @@ namespace FilamentDeposu.Forms
         private readonly WindowsBaslangici _baslangic = new();
         private bool _baslangicAcikti;   // pencere açılırken; yalnızca değiştirilirse kayıt defterine yazılır
         private CancellationTokenSource? _testIptal;
+
+        /// <summary>Yedekleme penceresinde bir yedek geri yüklendi: ana pencere verileri yeniden okumalı.</summary>
+        public bool GeriYuklendi { get; private set; }
 
         public AyarlarForm(AyarService ayarlar, YaziciAyarService? yaziciAyarlari = null)
         {
@@ -46,6 +49,8 @@ namespace FilamentDeposu.Forms
         {
             int fark = pnlYazici.Bottom - pnlUygulama.Bottom;
             pnlYazici.Visible = false;
+            btnYedekleme.Visible = false;
+            btnYapayZeka.Visible = false;
             btnVazgec.Top -= fark;
             btnKaydet.Top -= fark;
             ClientSize = new Size(ClientSize.Width, ClientSize.Height - fark);
@@ -134,6 +139,34 @@ namespace FilamentDeposu.Forms
         {
             _testIptal?.Cancel();
             base.OnFormClosed(e);
+        }
+
+        // ---------------------------------------------------------------
+        // Yedekleme
+        // ---------------------------------------------------------------
+
+        private void btnYedekleme_Click(object? sender, EventArgs e)
+        {
+            using var pencere = new YedeklemeForm();
+            pencere.ShowDialog(this);
+            if (!pencere.GeriYuklendi)
+                return;
+
+            // Bu penceredeki değerler geri yüklemeden önceki ayarlar; kaydedilmeden kapanır.
+            GeriYuklendi = true;
+            DialogResult = DialogResult.Cancel;
+            Close();
+        }
+
+        // ---------------------------------------------------------------
+        // Yapay zeka
+        // ---------------------------------------------------------------
+
+        /// <summary>Gemini API anahtarı ve model; kendi penceresinde kaydedilir (bu penceredeki "Kaydet"i beklemez).</summary>
+        private void btnYapayZeka_Click(object? sender, EventArgs e)
+        {
+            using var pencere = new YapayZekaAyarForm(new YapayZekaAyarService());
+            pencere.ShowDialog(this);
         }
 
         // ---------------------------------------------------------------

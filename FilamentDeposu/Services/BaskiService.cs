@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.IO;
 using FilamentDeposu.Data;
 using FilamentDeposu.Models;
 using Microsoft.EntityFrameworkCore;
@@ -450,6 +451,34 @@ namespace FilamentDeposu.Services
             // Yazıcıdan indirilen dosya da silinir; kullanıcının kendi seçtiği dosyaya dokunulmaz.
             BaskiArsivi.Sil(baski.FilePath);
             return true;
+        }
+
+        /// <summary>
+        /// Arşiv klasörü değiştiyse (veriler taşındı ya da yedek geri yüklendi) baskı kayıtlarındaki dosya yollarını
+        /// şimdiki arşiv klasörüne çevirir: yolu başka bir "baskilar" klasörünü gösteren ve dosyası şimdiki arşivde
+        /// bulunan kayıtlar güncellenir. Kullanıcının kendi seçtiği dosyaların yollarına dokunulmaz.
+        /// </summary>
+        /// <returns>Yolu güncellenen kayıt sayısı.</returns>
+        public int ArsivYollariniGuncelle()
+        {
+            using var db = new AppDbContext();
+            int guncellenen = 0;
+            foreach (PrintJob baski in db.PrintJobs.Where(b => b.FilePath != string.Empty).ToList())
+            {
+                if (BaskiArsivi.ArsivdeMi(baski.FilePath))
+                    continue;
+                string? klasor = Path.GetFileName(Path.GetDirectoryName(baski.FilePath));
+                if (!string.Equals(klasor, BaskiArsivi.KlasorAdi, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                string yeni = Path.Combine(BaskiArsivi.Klasor, Path.GetFileName(baski.FilePath));
+                if (!File.Exists(yeni))
+                    continue;
+                baski.FilePath = yeni;
+                guncellenen++;
+            }
+            if (guncellenen > 0)
+                db.SaveChanges();
+            return guncellenen;
         }
 
         // ---------------------------------------------------------------

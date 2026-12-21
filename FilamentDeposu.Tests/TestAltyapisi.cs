@@ -9,13 +9,32 @@ using Microsoft.Data.Sqlite;
 
 namespace FilamentDeposu.Tests
 {
+    /// <summary>Testler başlamadan önce bir kez çalışır.</summary>
+    [TestClass]
+    public static class TestBaslangici
+    {
+        /// <summary>
+        /// Hiçbir test uygulamanın gerçek veritabanına (%LocalAppData%\FilamentDeposu) dokunmasın: varsayılan yol,
+        /// var olmayan bir geçici klasöre çevrilir. Veritabanı kullanan testler kendi dosyasını ayrıca verir
+        /// (<see cref="VeritabaniTesti"/>); vermeyi unutan test gerçek verileri bozmak yerine hata alır.
+        /// </summary>
+        [AssemblyInitialize]
+        public static void GercekVeritabaniniKoru(TestContext _)
+        {
+            AppDbContext.VeritabaniYolu = Path.Combine(Path.GetTempPath(), "FilamentDeposuTestleri", "kullanilmaz", AppDbContext.DosyaAdi);
+        }
+    }
+
     /// <summary>
     /// Veritabanı kullanan testlerin temeli: her test boş, geçici bir veritabanı dosyasıyla başlar
-    /// ve test bitince bu dosya silinir. Uygulamanın gerçek veritabanına (bin klasöründeki) dokunulmaz.
+    /// ve test bitince bu dosya silinir. Uygulamanın gerçek veritabanına dokunulmaz.
     /// </summary>
     public abstract class VeritabaniTesti
     {
         private string _klasor = string.Empty;
+
+        /// <summary>Testin geçici klasörü (test bitince silinir).</summary>
+        protected string Klasor => _klasor;
 
         protected string VeritabaniDosyasi { get; private set; } = string.Empty;
         protected SpoolService Makaralar { get; } = new();

@@ -1,4 +1,5 @@
 ﻿using FilamentDeposu.Models;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.IO;
@@ -14,16 +15,36 @@ namespace FilamentDeposu.Data
         public DbSet<PrintJobFilament> PrintJobFilaments => Set<PrintJobFilament>(); // baskı + filament satırları
         public DbSet<AppSetting> AppSettings => Set<AppSetting>();                // uygulama ayarları
 
+        public const string DosyaAdi = "filament_takip.db";
+
         /// <summary>
-        /// Veritabanı dosyasının yolu. Varsayılan: .exe'nin çalıştığı klasördeki filament_takip.db.
+        /// Verilerin durduğu klasör: %LocalAppData%\FilamentDeposu. Programın klasöründen ayrıdır;
+        /// program silinse ya da yeniden derlense de veriler kalır.
+        /// </summary>
+        public static string VarsayilanKlasor =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FilamentDeposu");
+
+        /// <summary>
+        /// Veritabanı dosyasının yolu. Varsayılan: veri klasöründeki filament_takip.db.
         /// Testler her test için ayrı bir geçici dosya verir (FilamentDeposu.Tests).
         /// </summary>
-        public static string VeritabaniYolu { get; set; } =
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "filament_takip.db");
+        public static string VeritabaniYolu { get; set; } = Path.Combine(VarsayilanKlasor, DosyaAdi);
+
+        private readonly string _dosya;
+
+        public AppDbContext() : this(VeritabaniYolu)
+        {
+        }
+
+        /// <summary>Belirli bir veritabanı dosyasını açar (geri yüklenecek yedek hazırlanırken).</summary>
+        public AppDbContext(string dosya)
+        {
+            _dosya = dosya;
+        }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
-            optionsBuilder.UseSqlite($"Data Source={VeritabaniYolu}");
+            optionsBuilder.UseSqlite(new SqliteConnectionStringBuilder { DataSource = _dosya }.ToString());
         }
     }
 }

@@ -62,6 +62,7 @@
             lblOran = new DevExpress.XtraEditors.LabelControl();
             spnOran = new DevExpress.XtraEditors.SpinEdit();
             lblKayitMesaji = new DevExpress.XtraEditors.LabelControl();
+            btnOneri = new DevExpress.XtraEditors.SimpleButton();
             btnKapat = new DevExpress.XtraEditors.SimpleButton();
             btnKaydet = new DevExpress.XtraEditors.SimpleButton();
             ((System.ComponentModel.ISupportInitialize)pnlDosyaKart).BeginInit();
@@ -453,6 +454,16 @@
             lblKayitMesaji.TabIndex = 4;
             lblKayitMesaji.Text = "Kaydedince harcanan gramlar makaralardan düşülür; kaydı silersen geri eklenir.";
             //
+            // btnOneri
+            //
+            btnOneri.Location = new System.Drawing.Point(20, 596);
+            btnOneri.Name = "btnOneri";
+            btnOneri.Size = new System.Drawing.Size(186, 36);
+            btnOneri.TabIndex = 11;
+            btnOneri.Text = "Makara önerisi al";
+            btnOneri.ToolTip = "Yapay zeka, bu baskıdaki her filament için hangi makarayı kullanacağını gerekçesiyle önerir";
+            btnOneri.Click += btnOneri_Click;
+            //
             // btnKapat
             //
             btnKapat.DialogResult = System.Windows.Forms.DialogResult.Cancel;
@@ -493,6 +504,7 @@
             Controls.Add(gridFilamentler);
             Controls.Add(pnlSonuc);
             Controls.Add(pnlKayitKart);
+            Controls.Add(btnOneri);
             Controls.Add(btnKapat);
             Controls.Add(btnKaydet);
             FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
@@ -560,6 +572,7 @@
         private DevExpress.XtraEditors.LabelControl lblOran;
         private DevExpress.XtraEditors.SpinEdit spnOran;
         private DevExpress.XtraEditors.LabelControl lblKayitMesaji;
+        private DevExpress.XtraEditors.SimpleButton btnOneri;
         private DevExpress.XtraEditors.SimpleButton btnKapat;
         private DevExpress.XtraEditors.SimpleButton btnKaydet;
     }

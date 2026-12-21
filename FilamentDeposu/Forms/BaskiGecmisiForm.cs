@@ -27,6 +27,7 @@ namespace FilamentDeposu.Forms
         public BaskiGecmisiForm(BaskiService servis)
         {
             InitializeComponent();
+            IconOptions.Image = Tema.Logo(32);
             _servis = servis;
             int simge = (int)Math.Round(16 * DeviceDpi / 96f);
             btnSil.ImageOptions.Image = Tema.Simge(Tema.SimgeSil, Tema.GriYazi, simge);

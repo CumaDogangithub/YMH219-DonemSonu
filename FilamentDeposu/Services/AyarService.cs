@@ -37,13 +37,14 @@ namespace FilamentDeposu.Services
 
         public void TepsiBilgisiGosterildiOlarakIsaretle() => Yaz(TepsiBilgisiAnahtari, "1");
 
-        private static string? Oku(string anahtar)
+        /// <summary>Ayarın değeri; hiç kaydedilmemişse null. (Yapay zeka ayarları da bu tabloyu kullanır.)</summary>
+        internal static string? Oku(string anahtar)
         {
             using var db = new AppDbContext();
             return db.AppSettings.Find(anahtar)?.Value;
         }
 
-        private static void Yaz(string anahtar, string deger)
+        internal static void Yaz(string anahtar, string deger)
         {
             using var db = new AppDbContext();
             AppSetting? ayar = db.AppSettings.Find(anahtar);
@@ -51,6 +52,16 @@ namespace FilamentDeposu.Services
                 db.AppSettings.Add(new AppSetting { Key = anahtar, Value = deger });
             else
                 ayar.Value = deger;
+            db.SaveChanges();
+        }
+
+        internal static void Sil(string anahtar)
+        {
+            using var db = new AppDbContext();
+            AppSetting? ayar = db.AppSettings.Find(anahtar);
+            if (ayar == null)
+                return;
+            db.AppSettings.Remove(ayar);
             db.SaveChanges();
         }
     }
