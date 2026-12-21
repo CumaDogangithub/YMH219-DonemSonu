@@ -32,6 +32,7 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 - MQTTnet (yazıcı bağlantısı), Newtonsoft.Json
 - Google Gemini API (yapay zeka özellikleri)
 - MSTest (birim testleri)
+- NSIS (kurulum dosyası)
 
 ## Çalıştırma
 
@@ -43,6 +44,15 @@ YMH 219 Nesne Tabanlı Programlama dersi dönem sonu projesidir.
 Yazıcının LAN Only modunda olması gerekmiyor; uygulama yazıcıya komut göndermiyor, sadece durumunu okuyor. Otomatik baskı kaydı için baskı sırasında uygulamanın açık olması (tepside çalışması yeterli) gerekiyor. Uygulamayı tamamen kapatmak için tepsideki simgeye sağ tıklayıp **Çıkış**'ı seç.
 
 Yapay zekaya soruyla birlikte makara ve baskı bilgileri gönderiliyor; yazıcının IP adresi, seri numarası ve erişim kodu gönderilmiyor. Yapay zeka yanılabildiği için toplamları ve oranları uygulama kendisi hesaplayıp modele hazır veriyor.
+
+## Kurulum dosyası
+
+Kurulum dosyası `Kurulum` klasöründeki NSIS betiğiyle hazırlanıyor:
+
+1. Visual Studio'da yapılandırmayı **Release** yapıp çözümü derle.
+2. `Kurulum` klasöründe `makensis FilamentDeposu.nsi` komutunu çalıştır (NSIS 3 kurulu olmalı).
+
+Çıkan `FilamentDeposu-Kurulum-1.0.0.exe` uygulamayı `%LocalAppData%\Programs\FilamentDeposu` klasörüne kuruyor, yönetici izni istemiyor; Başlat menüsü ve masaüstü kısayolu da ekliyor. Uygulamanın çalışması için bilgisayarda .NET 10 Desktop Runtime (x64) kurulu olmalı, yoksa kurulum uyarıyor. Program kaldırılınca veriler (`%LocalAppData%\FilamentDeposu`) silinmiyor.
 
 ## Testler
 
@@ -61,6 +71,7 @@ FilamentDeposu/
 ├─ Services/   Makara ve baskı işlemleri, .3mf okuma, yazıcı bağlantısı, raporlar, yedekleme, yapay zeka
 └─ Forms/      Pencereler ve özel çizimli kontroller
 FilamentDeposu.Tests/   Birim testleri
+Kurulum/                Kurulum dosyasının betiği (NSIS) ve simgesi
 ```
 
 ## Not
